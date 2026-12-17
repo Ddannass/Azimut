@@ -33,6 +33,8 @@ function handleKey(e){
   if(code==='KeyR')setCruise(!cruising)
   if(code==='KeyV')third=!third
   if(code==='KeyM'){$('map').classList.toggle('big');mapMode()}
+  if(code==='KeyC'){paperAngle=0;rotateMap()}
+  if(code==='KeyZ'||code==='KeyX')turnPaper((code==='KeyX'?1:-1)*PI/90)
   if(code==='KeyH'){$('display').selectedIndex=($('display').selectedIndex+1)%3;mapMode()}
   if(code==='Tab'){freeLook=false;exitLook()}
   if(code==='KeyP'||code==='Escape')stop(false)

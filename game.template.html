@@ -1,8 +1,8 @@
 <!doctype html><html lang="ru"><meta charset=utf-8><title>АЗИМУТ • Беговое ориентирование</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#142522;color:white;font:16px 'Segoe UI',sans-serif;overflow:hidden}canvas{display:block}#screen{position:absolute;inset:0;background:linear-gradient(90deg,#081e20fa,#081e20dd 33%,transparent 84%);padding:5vh 6vw;overflow:auto}main{max-width:490px}h1{font:bold clamp(44px,6vw,90px) Arial;margin:10px 0;letter-spacing:-.06em}small,label{display:block;font:bold 12px Arial;letter-spacing:2px;text-transform:uppercase;color:#b8d2cd;margin:20px 0 8px}small,b{color:#d4fc73}button,select{background:#203739;color:white;border:1px solid #ffffff35;padding:12px;border-radius:9px;font:600 15px Segoe UI;cursor:pointer}button:hover,select:hover{border-color:white}.row{display:flex;gap:7px}.row>*{flex:1;min-width:0}.active,#go{background:#d4fc73;color:#122725}#go{width:100%;margin-top:22px;font-size:19px}p{line-height:1.55;color:#d9e3df;font-size:14px}i{display:inline-block;width:12px;height:12px;border:1px solid #0004;border-radius:50%;margin-right:6px}#hud{position:absolute;inset:0;pointer-events:none}#stats,#bearing,#tip,#note{position:absolute;background:#0c2022df;border-radius:12px;padding:14px 20px;font-variant-numeric:tabular-nums}#stats{left:2%;top:3%;line-height:1.7}#bearing,#note{left:50%;transform:translateX(-50%);top:3%;font-weight:bold}#note{top:25%;color:#dbff78}#note:empty{display:none}#tip{bottom:3%;left:2%;font-size:13px}#map{position:absolute;top:3%;right:2%;width:min(30vw,48vh);border:6px solid white;box-shadow:0 6px 30px #0005}#map.big{width:min(90vw,90vh);right:50%;transform:translateX(50%)}progress{width:100%;accent-color:#cafa63}#results{max-height:30vh;overflow:auto;line-height:1.7}#results canvas{width:220px;float:left;margin-right:15px}
-main{max-width:530px}#screen{padding:2vh 5vw}h1{font-size:48px}label,small{margin:10px 0 5px}button,select{padding:9px}details{margin-top:9px}summary{cursor:pointer;color:#cbef90}#editor{width:100%;cursor:crosshair}input{max-width:100%;padding:6px}#net{color:#d4fc73}#skyInfo{position:absolute;bottom:3%;right:2%;background:#102526cc;padding:10px;border-radius:8px}#map.big{z-index:5}
-dialog{background:#112e30;color:white;border:1px solid #799895;border-radius:14px}dialog::backdrop{background:#071115cc}#plan{width:min(68vh,82vw);cursor:crosshair;margin:10px auto}#wear input{width:53px;height:32px;padding:1px}#wear label{letter-spacing:0;text-transform:none}#map.hand:not(.big){top:auto;bottom:-2%;right:12%;width:min(39vw,47vh);transform:perspective(700px) rotateX(27deg) rotateZ(-9deg) translateY(var(--bob,0px));border:9px solid #f6f5e9}#palm{display:none;position:absolute;bottom:-8%;right:9%;height:25vh;width:8vh;background:linear-gradient(90deg,#112630,#314a57);border-radius:40%;transform:rotate(-30deg)}#palm:before{content:'';position:absolute;top:-7vh;left:-1vh;background:var(--skin);width:9vh;height:13vh;border-radius:45%}#palm:after{content:'';position:absolute;top:-8vh;left:-4vh;background:var(--skin);width:4vh;height:10vh;border-radius:80px;transform:rotate(-35deg);box-shadow:inset -6px -4px 10px #441c1633}#map.hand:not(.big)+#palm{display:block}#skyInfo{z-index:2}#go{margin-top:7px}summary{font-size:14px}#info{margin:5px 0}#note{z-index:6}
+*{box-sizing:border-box}body{margin:0;background:#142522;color:white;font:16px 'Segoe UI',sans-serif;overflow:hidden}canvas{display:block}#screen{position:absolute;inset:0;background:linear-gradient(90deg,#081e20fa,#081e20dd 33%,transparent 84%);padding:5vh 6vw;overflow:auto}main{max-width:490px}h1{font:bold clamp(44px,6vw,90px) Arial;margin:10px 0;letter-spacing:-.06em}small,label{display:block;font:bold 12px Arial;letter-spacing:2px;text-transform:uppercase;color:#b8d2cd;margin:20px 0 8px}small,b{color:#d4fc73}button,select{background:#203739;color:white;border:1px solid #ffffff35;padding:12px;border-radius:9px;font:600 15px Segoe UI;cursor:pointer}button:hover,select:hover{border-color:white}.row{display:flex;gap:7px}.row>*{flex:1;min-width:0}.active,#go{background:#d4fc73;color:#122725}#go{width:100%;margin-top:22px;font-size:19px}p{line-height:1.55;color:#d9e3df;font-size:14px}i{display:inline-block;width:12px;height:12px;border:1px solid #0004;border-radius:50%;margin-right:6px}#hud{position:absolute;inset:0;pointer-events:none}#stats,#bearing,#tip,#note{position:absolute;background:#0c2022df;border-radius:12px;padding:14px 20px;font-variant-numeric:tabular-nums}#stats{left:2%;top:3%;line-height:1.7}#bearing,#note{left:50%;transform:translateX(-50%);top:3%;font-weight:bold}#note{top:25%;color:#dbff78}#note:empty{display:none}#tip{bottom:3%;left:2%;font-size:13px}progress{width:100%;accent-color:#cafa63}#results{max-height:30vh;overflow:auto;line-height:1.7}#results canvas{width:220px;float:left;margin-right:15px}
+main{max-width:530px}#screen{padding:2vh 5vw}h1{font-size:48px}label,small{margin:10px 0 5px}button,select{padding:9px}details{margin-top:9px}summary{cursor:pointer;color:#cbef90}#editor{width:100%;cursor:crosshair}input{max-width:100%;padding:6px}#net{color:#d4fc73}#skyInfo{position:absolute;bottom:3%;right:2%;background:#102526cc;padding:10px;border-radius:8px}
+dialog{background:#112e30;color:white;border:1px solid #799895;border-radius:14px}dialog::backdrop{background:#071115cc}#plan{width:min(68vh,82vw);cursor:crosshair;margin:10px auto}#wear input{width:53px;height:32px;padding:1px}#wear label{letter-spacing:0;text-transform:none}#skyInfo{z-index:2}#go{margin-top:7px}summary{font-size:14px}#info{margin:5px 0}#note{z-index:6}
 
 .bar,.record{display:flex;align-items:center;gap:8px;justify-content:space-between}
 #library{width:min(95vw,700px)}#report{width:min(96vw,1150px)}
@@ -23,11 +23,20 @@ dialog h2{margin:4px 0 14px;font-size:23px;overflow-wrap:anywhere}
 #pad #cruise{grid-column:span 2;font-size:15px}
 #tip{left:calc(2% + 180px);max-width:48vw}
 @media(max-width:720px),(max-height:490px){#tip{display:none}#stats,#bearing{font-size:12px;padding:6px}#pad button{min-height:34px}}
-#punch{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);pointer-events:auto;background:#d4fc73;color:#132729;z-index:8}#note{text-align:center;pointer-events:none}</style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"></div><div id="tip">Удерживайте W или ↑ для бега · ← → поворот · R автобег</div>
+#punch{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);pointer-events:auto;background:#d4fc73;color:#132729;z-index:8}#note{text-align:center;pointer-events:none}
+#chart{position:absolute;right:2vw;top:3vh;width:min(34vw,50vh);z-index:4}
+#chart.lower{top:auto;bottom:3vh}
+#chart.large{width:min(94vw,91vh);top:50%;right:50%;bottom:auto;transform:translate(50%,-50%);z-index:5}
+#map{width:100%;border:5px solid white;box-shadow:0 6px 26px #0006;transform-origin:center}
+#chartLabel{display:block;width:max-content;max-width:100%;margin:5px auto 0;color:#e9ffcf;background:#112829e8;padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600}
+#hud:has(#chart.lower:not([hidden])) #skyInfo{bottom:auto;top:3vh}
+#hud:has(#chart.lower:not([hidden])) #tip{max-width:calc(60vw - 180px)}
+@media(max-width:720px){#chartLabel{font-size:10px;padding:4px}#chart:not(.large){width:38vw}#hud:has(#chart.lower:not([hidden])) #tip{display:none}}
+</style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"></div><div id="tip">Удерживайте W или ↑ для бега · ← → поворот · R автобег</div>
 <div id="pad"><button id="cruise">▶ Автобег</button><button id="pauseBtn" aria-label="Пауза">Ⅱ</button>
 <button data-key="ArrowLeft" aria-label="Повернуть влево">↶</button><button data-key="ArrowUp" aria-label="Бежать вперёд">↑</button><button data-key="ArrowRight" aria-label="Повернуть вправо">↷</button>
-<button data-key="KeyA" aria-label="Шаг влево">←</button><button data-key="ArrowDown" aria-label="Назад">↓</button><button data-key="KeyD" aria-label="Шаг вправо">→</button></div><canvas id="map" width="1200" height="1200"></canvas><div id="palm"></div><button id="punch" hidden>Отметиться</button><div id="note"></div></div>
-<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.5.2</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
+<button data-key="KeyA" aria-label="Шаг влево">←</button><button data-key="ArrowDown" aria-label="Назад">↓</button><button data-key="KeyD" aria-label="Шаг вправо">→</button></div><div id="chart"><canvas id="map" width="1200" height="1200"></canvas><div id="chartLabel"></div></div><button id="punch" hidden>Отметиться</button><div id="note"></div></div>
+<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.5.3</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
 <section id="setup"><label>Дистанция</label><div class="row" id="courses"><button>Спринт · кварталы</button><button>Классика · лес</button></div>
 <label>Местность</label><div class="row"><select id="area"></select><button id="shuffle" style="flex:0 0 110px">Случайная</button></div><label>Спортсмен</label><div class="row" id="people"></div>
 <details id="wear"><summary>Внешность и клубная форма</summary>
@@ -35,12 +44,12 @@ dialog h2{margin:4px 0 14px;font-size:23px;overflow-wrap:anywhere}
 <div class="row"><label>Кожа<br><input type="color" id="c0"></label><label>Волосы<br><input type="color" id="c1"></label><label>Майка<br><input type="color" id="c2"></label><label>Акцент<br><input type="color" id="c3"></label><label>Кроссовки<br><input type="color" id="c4"></label></div></details>
 <label>Старт · соперники · уровень</label><div class="row"><select id="mode"><option>Раздельный</option><option>Массовый</option></select><select id="bots"><option value="0">Без ИИ</option><option value="3" selected>3 бегуна</option><option value="6">6 бегунов</option><option value="10">10 бегунов</option></select><select id="level"><option>Новички</option><option selected>Любители</option><option>Элита</option></select></div>
 <label>Навигация</label><div class="row" id="assist"><button>Карта и компас</button><button>С GPS</button></div>
-<label>Камера · графика · карта</label><div class="row"><select id="view"><option>От 1-го лица</option><option>От 3-го лица</option></select><select id="quality"><option>Стандарт</option><option>Высокое</option><option>Экономное</option></select><select id="display"><option>На экране</option><option>В руках</option><option>По запросу</option></select></div>
+<label>Камера · графика · карта</label><div class="row"><select id="view"><option>От 1-го лица</option><option>От 3-го лица</option></select><select id="quality"><option>Стандарт</option><option>Высокое</option><option>Экономное</option></select><select id="display"><option>Справа вверху</option><option selected>Справа внизу</option><option>По запросу</option></select></div>
 <label>Погода · сезон · освещение</label><div class="row"><select id="weather"><option>Ясно</option><option>Облачно</option><option>Туман</option><option>Дождь</option><option>Переменная</option></select><select id="season"><option>Лето</option><option>Осень</option><option>Зима</option><option>Весна</option></select><select id="light"><option>День</option><option>Закат</option><option>Ночь</option></select></div>
 <details><summary>Конструктор дистанций</summary><button id="edit">Расставить КП на текущей карте</button></details><dialog id="dlg"><b>Планирование дистанции</b><div id="hint"></div><canvas id="plan" width="1200" height="1200"></canvas><div class="row"><button id="clearPlan">Очистить</button><button id="back">Назад</button><button id="cancel">Закрыть</button><button id="save" class="active">Применить</button></div></dialog><details><summary>Своя карта из OCAD · эксперимент</summary><p>Квадратный PNG или JPG без дистанции, север сверху. Укажите ширину участка в метрах. Нажмите на старт и затем на 1–30 КП по порядку. Высоты не импортируются. Белый и зелёный — лес, серый — застройка, жёлтый — поляна. Проверьте результат перед забегом.</p><input type="file" id="file" accept="image/png,image/jpeg"><input type="number" id="size" min="200" max="2000" value="800"> м<canvas id="editor" width="900" height="900" hidden style="display:none"></canvas><div id="count"></div><button id="undo">Отменить точку</button> <button id="apply">Создать</button></details>
 <details><summary>Забег по локальной сети</summary><p id="net">Для игры с друзьями запустите сервер из архива и откройте его адрес в браузере.</p><button id="join" hidden>Участвовать</button></details>
 <p id="info"></p><p id="legend" hidden>Чёрная точка — валун, голубая линия — ручей, две чёрные черты — мост. В густом лесу и вброд темп снижается. Сечение рельефа 3 м.</p></section><button id="go">На старт　↗</button><button id="reset" hidden style="margin-top:10px">Прервать забег</button>
-<p>Удерживайте W (Ц) или ↑, чтобы бежать. ↓ — назад, ← → — поворот. R — включить или выключить автобег. Shift — ускорение. Мышь — обзор с момента старта. Tab — вернуть курсор, щелчок по местности — снова включить обзор. H — режим карты, M — увеличить карту, V — сменить камеру, P — пауза. Север сверху. Пройдите КП по порядку и вернитесь к двойному кругу. На КП и финише нажмите пробел или E (У) в радиусе 4 м. Треугольник направлен к первому КП.</p></main></div>
+<p>Удерживайте W (Ц) или ↑, чтобы бежать. ↓ — назад, ← → — поворот. R — включить или выключить автобег. Shift — ускорение. Мышь — обзор с момента старта. Tab — вернуть курсор, щелчок по местности — снова включить обзор. H — режим карты, M — увеличить карту, V — сменить камеру, P — пауза. Z и X — крутить карту вручную, C — север сверху. Пройдите КП по порядку и вернитесь к двойному кругу. На КП и финише нажмите пробел или E (У) в радиусе 4 м. Треугольник направлен к первому КП.</p></main></div>
 <script type=module>
 /*ENGINE*/
 </script><script>
@@ -68,7 +77,7 @@ function avatar(i){
 person=i;if(runner){S.remove(runner);runner.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})};runner=new T.Group;S.add(runner);limbs=[]
 let [skin,hair,shirt,accent,shoes]=Array.from({length:5},(_,i)=>$('c'+i).value),dark=0x19293b,kit=$('kit').selectedIndex
 runner.scale.x=$('sex').selectedIndex?1.09:.94
-$('palm').style.setProperty('--skin',skin)
+
 if(kit===1)for(let h of [1.12,1.42])round(runner,0,h,0,.219,.047,.149,accent)
 if($('style').selectedIndex===2)round(runner,0,1.82,.075,.09,.08,.08,hair)
 function round(p,x,y,z,w,h,d,m){let a=mesh(new T.SphereGeometry(1,16,12),m,x,y,z,p);a.scale.set(w,h,d);return a}
@@ -274,7 +283,23 @@ for(let o of peers.values()){o.position.lerp(o.userData.dest,.32);limbs.forEach(
 
 let draft=[],bots=[],gun=0,heat=0
 const mass=()=>$('mode').selectedIndex===1
-function mapMode(){let m=$('map');m.classList.toggle('hand',$('display').selectedIndex===1);m.style.display=$('display').selectedIndex===2&&!m.classList.contains('big')?'none':'block'}
+let paperAngle=0
+function mapMode(){
+  const chart=$('chart'),large=$('map').classList.contains('big')
+  chart.classList.toggle('large',large)
+  chart.classList.toggle('lower',$('display').selectedIndex===1)
+  chart.hidden=$('display').selectedIndex===2&&!large
+  rotateMap()
+}
+function rotateMap(){
+  const fit=1/(abs(cos(paperAngle))+abs(sin(paperAngle)))
+  $('map').style.transform='rotate('+paperAngle+'rad) scale('+fit+')'
+  $('chartLabel').textContent='Z ↶  Карта  ↷ X  ·  C север'
+}
+function turnPaper(delta){
+  paperAngle=(paperAngle+delta)%(PI*2)
+  rotateMap()
+}
 function redraw(){
 let c=$('plan').getContext('2d');c.drawImage(blank.canvas,0,0);c.lineWidth=5;c.strokeStyle=c.fillStyle='#b90077';c.font='bold 34px Arial';c.beginPath()
 draft.forEach(([a,b],i)=>{let x=a*1200/N,y=b*1200/N;c.lineTo(x,y);c.fillText(i||'С',x+16,y-16)})
@@ -353,7 +378,7 @@ let state='menu',keys={},x,z,yaw,pitch,step,time,energy,next,meters,splits,track
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 function start(){
 if(state!=='pause'){
-;[x,z]=points[0];x=clamp(x-2.7,1,N-1);z=clamp(z-.4,1,N-1);yaw=Math.atan2(points[1][0]-x,z-points[1][1]);pitch=step=time=meters=notice=0;energy=100;next=1;splits=[];track=[[x,z,0]];boundaries=[{t:0,meters:0,index:0}];third=$('view').selectedIndex;prepare();mapMode()
+;[x,z]=points[0];x=clamp(x-2.7,1,N-1);z=clamp(z-.4,1,N-1);yaw=Math.atan2(points[1][0]-x,z-points[1][1]);paperAngle=0;pitch=step=time=meters=notice=0;energy=100;next=1;splits=[];track=[[x,z,0]];boundaries=[{t:0,meters:0,index:0}];third=$('view').selectedIndex;prepare();mapMode()
 }
 state='run';$('screen').hidden=true;$('hud').hidden=false;drawMap();clearInput();focusGame();last=performance.now();feedback='';notice=0;$('punch').hidden=true;enableLook()
 }
@@ -371,6 +396,8 @@ if(done){c.strokeStyle='#0085a4';c.lineWidth=N*.005;c.beginPath();track.forEach(
 else if(gps){c.translate(x,z);c.rotate(yaw);c.scale(N/850,N/850);c.beginPath();c.moveTo(0,-12);c.lineTo(9,10);c.lineTo(0,6);c.lineTo(-9,10);c.closePath();c.fillStyle='#0077ed';c.strokeStyle='white';c.lineWidth=3;c.stroke();c.fill()}c.restore()}
 
 function run(dt){
+const direction=down('KeyX')-down('KeyZ')
+if(direction)turnPaper(direction*dt*PI*.65)
 let wait=(gun-performance.now())/1000
 if(wait>0){$('note').textContent=Number.isFinite(wait)?'Старт через '+Math.ceil(wait):'Ожидаем сервер';dt=0}
 else{time+=dt;advance(dt)}
@@ -381,7 +408,8 @@ let v=(1-wet*.07)*(fast?7.6:5.3)*surface*clamp(1-grade*2,.42,1.15)
 energy=clamp(energy+dt*(fast?-5:down('ShiftLeft')||down('ShiftRight')?0:3),0,100)
 let X=clamp(x+dx*v*dt,1,N-1),Z=clamp(z+dz*v*dt,1,N-1)
 if(blocked(X,z))X=x;if(blocked(X,Z))Z=z
-let d=hypot(X-x,Z-z);meters+=d;step+=d*(fast?1.8:2.35);x=X;z=Z
+let d=hypot(X-x,Z-z)
+meters+=d;step+=d*(fast?1.8:2.35);x=X;z=Z
 if(hypot(track.at(-1)[0]-x,track.at(-1)[1]-z)>2)track.push([x,z,time])
 
 let y=footY(x,z),bob=d?.047*sin(step)**2:0
@@ -394,7 +422,7 @@ $('stats').innerHTML='<b>'+fmt(time)+'</b>　'+Math.round(meters)+' м　'+(d>0?
 let deg=(Math.round(yaw*180/PI)%360+360)%360
 $('bearing').innerHTML='<b style="display:inline-block;transform:rotate('+(-deg)+'deg)">↑</b>　'+deg+'°　'+['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][Math.round(deg/45)%8]
 if(wait<=0)updatePunch()
-$('map').style.setProperty('--bob',3*sin(step)+'px');if(gps&&Math.floor(time*10)!==Math.floor((time-dt)*10))drawMap()
+if(gps&&Math.floor(time*10)!==Math.floor((time-dt)*10))drawMap()
 }
 function frame(now){flow.value=now*.001;tickReport(now);
 let dt=clamp((now-last)/1000,0,1);last=now

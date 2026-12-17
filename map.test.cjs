@@ -1,0 +1,32 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({channel:process.argv[2]||'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+ const p=await b.newPage({viewport:{width:1100,height:740}})
+ p.setDefaultTimeout(7500)
+ p.on('pageerror',e=>{console.error(e);process.exitCode=1})
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/Azimut.html').href)
+ await p.click('#go')
+ const angle=()=>p.evaluate(()=>paperAngle)
+ assert.equal(await angle(),0)
+ await p.keyboard.down('x');await p.waitForFunction(()=>paperAngle>.45);await p.keyboard.up('x')
+ const a=await angle()
+ await p.keyboard.down('ArrowLeft');await p.waitForTimeout(300);await p.keyboard.up('ArrowLeft')
+ assert.equal(await angle(),a)
+ await p.evaluate(()=>{[x,z]=points[1]})
+ await p.keyboard.press('Space')
+ assert.equal(await p.evaluate(()=>next),2)
+ assert.equal(await angle(),a)
+ for(let i=0;i<2;i++){
+  const rect=await p.locator('#map').boundingBox()
+  assert(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=1100&&rect.y+rect.height<=740)
+  await p.keyboard.press('m')
+  assert.equal(await angle(),a)
+ }
+ await p.keyboard.press('z')
+ assert(await angle()<a)
+ await p.keyboard.press('c');assert.equal(await angle(),0)
+ console.log('PASS',process.argv[2])
+ }finally{await b.close()}
+})()
