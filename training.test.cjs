@@ -13,7 +13,7 @@ await p.click('#openLibrary');await p.click('.record button')
 for(let k=0;k<2;k++){
 const result=await p.evaluate(async k=>{
 $('bots').value='0';start();yaw=0;keys.KeyW=1
-for(let n=0;n<1000&&state==='run';n++){if(next===2)yaw=Math.PI;run(.1)}
+for(let n=0;n<1000&&state==='run';n++){if(next===2)yaw=Math.PI;run(.1);if(readyToPunch())punch()}
 return [state,time,meters,boundaries.length,courseName]},k);assert.equal(result[0],'menu');assert.equal(result[3],3);assert.equal(result[4],'Контрольный спринт')
 await p.waitForFunction(()=>document.querySelector('#archiveStatus').textContent.includes('сохранён'),null,{timeout:5000})
 if(k)await p.waitForFunction(()=>document.querySelector('#comparison').textContent.includes('Оранжевый'),null,{timeout:5000})
