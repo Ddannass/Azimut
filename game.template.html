@@ -17,8 +17,17 @@ dialog h2{margin:4px 0 14px;font-size:23px;overflow-wrap:anywhere}
 #legs{max-height:42vh;overflow:auto}#legs .leg{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;width:100%;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;margin:3px 0}#legs span:first-child{text-align:left}
 #comparison{font-size:14px;color:#ffca91}#archiveStatus{color:#c4dfbc}
 @media(max-width:800px){.reportGrid{display:block}#summary{margin-top:16px}#legs{max-height:none}}
-</style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"></div><div id="tip">H вид карты　 M карта　 V камера　 P пауза　 Shift ускорение</div><canvas id="map" width="1200" height="1200"></canvas><div id="palm"></div><div id="note"></div></div>
-<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.5</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
+#pad:not([hidden]){position:absolute;left:2%;bottom:3%;display:grid;grid-template-columns:repeat(3,52px);gap:5px;pointer-events:auto}
+#pad button{touch-action:none;user-select:none;min-height:44px;background:#10292de0;font-size:19px;padding:4px}
+#pad button.active{background:#d4fc73;color:#132729}
+#pad #cruise{grid-column:span 2;font-size:15px}
+#tip{left:calc(2% + 180px);max-width:48vw}
+@media(max-width:720px),(max-height:490px){#tip{display:none}#stats,#bearing{font-size:12px;padding:6px}#pad button{min-height:34px}}
+</style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"></div><div id="tip">Удерживайте W или ↑ для бега · ← → поворот · R автобег</div>
+<div id="pad"><button id="cruise">▶ Автобег</button><button id="pauseBtn" aria-label="Пауза">Ⅱ</button>
+<button data-key="ArrowLeft" aria-label="Повернуть влево">↶</button><button data-key="ArrowUp" aria-label="Бежать вперёд">↑</button><button data-key="ArrowRight" aria-label="Повернуть вправо">↷</button>
+<button data-key="KeyA" aria-label="Шаг влево">←</button><button data-key="ArrowDown" aria-label="Назад">↓</button><button data-key="KeyD" aria-label="Шаг вправо">→</button></div><canvas id="map" width="1200" height="1200"></canvas><div id="palm"></div><div id="note"></div></div>
+<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.5.1</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
 <section id="setup"><label>Дистанция</label><div class="row" id="courses"><button>Спринт · кварталы</button><button>Классика · лес</button></div>
 <label>Местность</label><div class="row"><select id="area"></select><button id="shuffle" style="flex:0 0 110px">Случайная</button></div><label>Спортсмен</label><div class="row" id="people"></div>
 <details id="wear"><summary>Внешность и клубная форма</summary>
@@ -31,7 +40,7 @@ dialog h2{margin:4px 0 14px;font-size:23px;overflow-wrap:anywhere}
 <details><summary>Конструктор дистанций</summary><button id="edit">Расставить КП на текущей карте</button></details><dialog id="dlg"><b>Планирование дистанции</b><div id="hint"></div><canvas id="plan" width="1200" height="1200"></canvas><div class="row"><button id="clearPlan">Очистить</button><button id="back">Назад</button><button id="cancel">Закрыть</button><button id="save" class="active">Применить</button></div></dialog><details><summary>Своя карта из OCAD · эксперимент</summary><p>Квадратный PNG или JPG без дистанции, север сверху. Укажите ширину участка в метрах. Нажмите на старт и затем на 1–30 КП по порядку. Высоты не импортируются. Белый и зелёный — лес, серый — застройка, жёлтый — поляна. Проверьте результат перед забегом.</p><input type="file" id="file" accept="image/png,image/jpeg"><input type="number" id="size" min="200" max="2000" value="800"> м<canvas id="editor" width="900" height="900" hidden style="display:none"></canvas><div id="count"></div><button id="undo">Отменить точку</button> <button id="apply">Создать</button></details>
 <details><summary>Забег по локальной сети</summary><p id="net">Для игры с друзьями запустите сервер из архива и откройте его адрес в браузере.</p><button id="join" hidden>Участвовать</button></details>
 <p id="info"></p><p id="legend" hidden>Чёрная точка — валун, голубая линия — ручей, две чёрные черты — мост. В густом лесу и вброд темп снижается. Сечение рельефа 3 м.</p></section><button id="go">На старт　↗</button><button id="reset" hidden style="margin-top:10px">Прервать забег</button>
-<p>WASD — бег, мышь или стрелки — обзор. H — режим карты, M — увеличить карту, V — сменить камеру, P — пауза. Север сверху. Пройдите КП по порядку и вернитесь к двойному кругу. Отметка автоматическая в радиусе 4 м.</p></main></div>
+<p>Удерживайте W (Ц) или ↑, чтобы бежать. ↓ — назад, ← → — поворот. R — автобег, пробел — выключить автобег. Shift — ускорение. Щелчок по местности — обзор мышью, Tab — вернуть курсор. H — режим карты, M — увеличить карту, V — сменить камеру, P — пауза. Север сверху. Пройдите КП по порядку и вернитесь к двойному кругу. Отметка автоматическая в радиусе 4 м.</p></main></div>
 <script type=module>
 /*ENGINE*/
 </script><script>
@@ -341,35 +350,27 @@ function start(){
 if(state!=='pause'){
 ;[x,z]=points[0];x=clamp(x-2.7,1,N-1);z=clamp(z-.4,1,N-1);yaw=-.65;pitch=step=time=meters=notice=0;energy=100;next=1;splits=[];track=[[x,z,0]];boundaries=[{t:0,meters:0,index:0}];third=$('view').selectedIndex;prepare();mapMode()
 }
-state='run';$('screen').hidden=true;$('hud').hidden=false;drawMap();R.domElement.requestPointerLock()?.catch(()=>{})
+state='run';$('screen').hidden=true;$('hud').hidden=false;drawMap();clearInput();focusGame()
 }
 function stop(done){
-$('openLibrary').hidden=!done;state=done?'menu':'pause';keys={};document.exitPointerLock();$('screen').hidden=false;$('hud').hidden=true;$('setup').hidden=!done;$('reset').hidden=done;$('go').textContent=done?'Новый старт　↗':'Продолжить　↗'
+$('openLibrary').hidden=!done;state=done?'menu':'pause';clearInput();exitLook();$('screen').hidden=false;$('hud').hidden=true;$('setup').hidden=!done;$('reset').hidden=done;$('go').textContent=done?'Новый старт　↗':'Продолжить　↗'
 $('results').innerHTML=done?'<b>Финиш　'+raceTime(time)+'　·　'+Math.round(meters)+' м</b><br><canvas id="route" width="1200" height="1200"></canvas>'+splits.map((t,i)=>(i===points.length-2?'Финиш':'КП '+(31+i))+'　'+raceTime(t-(splits[i-1]||0))).join('<br>'):'Пауза　'+fmt(time)
 if(done){drawMap(true);standings();sync(true);releaseBots();finishReport()}
 }
 $('reset').onclick=()=>{releaseBots();$('openLibrary').hidden=false;state='menu';$('setup').hidden=false;$('reset').hidden=true;$('results').innerHTML='';$('go').textContent='На старт　↗'}
 $('go').onclick=start
-R.domElement.onclick=()=>{if(state==='run')R.domElement.requestPointerLock()?.catch(()=>{})}
-onkeydown=e=>{if(state!=='run'||e.repeat)return;keys[e.code]=1
-if(e.code==='KeyV')third=!third
-if(e.code==='KeyM'){$('map').classList.toggle('big');mapMode()}
-if(e.code==='KeyH'){$('display').selectedIndex=($('display').selectedIndex+1)%3;mapMode()}
-if(['KeyP','Escape'].includes(e.code))stop(false)}
-onkeyup=e=>delete keys[e.code]
-onblur=()=>{if(state==='run')stop(false)}
-onmousemove=e=>{if(state==='run'&&document.pointerLockElement){yaw+=e.movementX*.0023;pitch=clamp(pitch-e.movementY*.002,-1,1)}}
+/*CONTROLS*/
 function drawMap(done=false){
 let c=$(done?'route':'map').getContext('2d');c.drawImage(base,0,0);c.save();c.scale(1200/N,1200/N)
 if(done){c.strokeStyle='#0085a4';c.lineWidth=N*.005;c.beginPath();track.forEach(([a,b])=>c.lineTo(a,b));c.stroke()}
 else if(gps){c.translate(x,z);c.rotate(yaw);c.scale(N/500,N/500);c.beginPath();c.moveTo(0,-12);c.lineTo(9,10);c.lineTo(0,6);c.lineTo(-9,10);c.closePath();c.fillStyle='#0077ed';c.strokeStyle='white';c.lineWidth=3;c.stroke();c.fill()}c.restore()}
-let down=k=>keys[k]?1:0
+
 function run(dt){
 let wait=(gun-performance.now())/1000
 if(wait>0){$('note').textContent=Number.isFinite(wait)?'Старт через '+Math.ceil(wait):'Ожидаем сервер';dt=0}
 else{time+=dt;advance(dt)}
 yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*2
-let a=down('KeyW')-down('KeyS'),b=down('KeyD')-down('KeyA'),l=hypot(a,b)||1,dx=(a*sin(yaw)+b*cos(yaw))/l,dz=(-a*cos(yaw)+b*sin(yaw))/l
+let a=Math.max(down('KeyW'),down('ArrowUp'),+cruising)-Math.max(down('KeyS'),down('ArrowDown')),b=down('KeyD')-down('KeyA'),l=hypot(a,b)||1,dx=(a*sin(yaw)+b*cos(yaw))/l,dz=(-a*cos(yaw)+b*sin(yaw))/l
 let surface=surfaceFactor(x,z),grade=height(x+dx,z+dz)-height(x,z),fast=(down('ShiftLeft')||down('ShiftRight'))&&energy>1&&(a||b)
 let v=(1-wet*.07)*(fast?6.6:4.15)*surface*clamp(1-grade*2,.42,1.15)
 energy=clamp(energy+dt*(fast?-5:down('ShiftLeft')||down('ShiftRight')?0:3),0,100)
@@ -385,7 +386,7 @@ pose(runner,step,d?(fast?1:.86):0)
 let dist=0;if(third)for(let t=.2;t<=4.2;t+=.2){if(blocked(x-t*sin(yaw),z+t*cos(yaw),.15))break;dist=t}
 if(dist<.6)runner.visible=false
 C.position.set(x-dist*sin(yaw),y+1.66+bob+dist*.32,z+dist*cos(yaw));C.rotation.set(pitch-(third?.24:0),-yaw,0,'YXZ')
-$('stats').innerHTML='<b>'+fmt(time)+'</b>　'+Math.round(meters)+' м<br>'+(next===points.length-1?'Финиш':'КП '+next+' / '+(points.length-2)+'　·　код '+(30+next))+'<br><progress max="100" value="'+energy+'"></progress>'
+$('stats').innerHTML='<b>'+fmt(time)+'</b>　'+Math.round(meters)+' м　'+(d>0?(d/dt).toFixed(1)+' м/с':cruising?'Автобег':'Стоп')+'<br>'+(next===points.length-1?'Финиш':'КП '+next+' / '+(points.length-2)+'　·　код '+(30+next))+'<br><progress max="100" value="'+energy+'"></progress>'
 let deg=(Math.round(yaw*180/PI)%360+360)%360
 $('bearing').innerHTML='<b style="display:inline-block;transform:rotate('+(-deg)+'deg)">↑</b>　'+deg+'°　'+['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][Math.round(deg/45)%8]
 if(wait<=0)$('note').textContent=notice>time?'✓ КП '+(29+next)+'　'+fmt(splits.at(-1)):''
