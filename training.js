@@ -37,10 +37,10 @@ const archive=(()=>{
   }
 })()
 function getCourse(){
-  return {forest,area,N,points,edited,name:courseName||(custom?'Своя карта':titles[forest][area])+(edited&&!courseName?' · тренировка':''),
+  return {forest,area,N,points,edited,terrain:forest&&!custom?5:4,name:courseName||(custom?'Своя карта':titles[forest][area])+(edited&&!courseName?' · тренировка':''),
     customKey,original:custom?.points,img:custom?.img}
 }
-function key(c){return JSON.stringify([c.forest,c.customKey||c.area,c.N,c.points])}
+function key(c){return JSON.stringify([c.terrain||4,c.forest,c.customKey||c.area,c.N,c.points])}
 function button(label,fn){
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b
 }
@@ -201,3 +201,4 @@ function tickReport(now){
 }
 $('closeReport').onclick=()=>$('report').close()
 $('report').onclose=()=>playing=false
+
