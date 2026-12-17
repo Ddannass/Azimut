@@ -32,11 +32,21 @@ dialog h2{margin:4px 0 14px;font-size:23px;overflow-wrap:anywhere}
 #hud:has(#chart.lower:not([hidden])) #skyInfo{bottom:auto;top:3vh}
 #hud:has(#chart.lower:not([hidden])) #tip{max-width:calc(60vw - 180px)}
 @media(max-width:720px){#chartLabel{font-size:10px;padding:4px}#chart:not(.large){width:38vw}#hud:has(#chart.lower:not([hidden])) #tip{display:none}}
-</style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"></div><div id="tip">Удерживайте W или ↑ для бега · ← → поворот · R автобег</div>
+#bearing{padding:7px 12px;text-align:center;z-index:6;left:50%;font-size:13px}
+.needles{display:flex;justify-content:center;gap:12px;margin-top:3px;font-size:12px}
+.needles svg{display:block;width:52px;margin:auto}
+#heading{font-weight:500;white-space:nowrap}
+#hud:has(#chart.large) #bearing{left:2%;transform:none;top:auto;bottom:30%}
+#hud:has(#chart[hidden]) .needles>div:last-child{display:none}
+@media(max-width:700px){#bearing{top:19%;padding:4px} .needles svg{width:37px}}
+</style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"><div id="heading"></div><div class="needles">
+<div><svg viewBox="0 0 52 52" id="compassNorth" aria-label="Север по компасу"><circle cx="26" cy="26" r="24" fill="#152b31" stroke="#bad1cb"/><path d="M26 3 L33 26 H19Z" fill="#ff6052"/><path d="M26 49 L33 26 H19Z" fill="#fff"/><circle cx="26" cy="26" r="3" fill="#10212a"/></svg>Компас</div>
+<div><svg viewBox="0 0 52 52" id="paperNorth" aria-label="Север на карте"><circle cx="26" cy="26" r="24" fill="#152b31" stroke="#bad1cb"/><path d="M26 3 L33 26 H19Z" fill="#52caff"/><path d="M26 49 L33 26 H19Z" fill="#fff"/><circle cx="26" cy="26" r="3" fill="#10212a"/></svg>Карта</div>
+</div></div><div id="tip">Удерживайте W или ↑ для бега · ← → поворот · R автобег</div>
 <div id="pad"><button id="cruise">▶ Автобег</button><button id="pauseBtn" aria-label="Пауза">Ⅱ</button>
 <button data-key="ArrowLeft" aria-label="Повернуть влево">↶</button><button data-key="ArrowUp" aria-label="Бежать вперёд">↑</button><button data-key="ArrowRight" aria-label="Повернуть вправо">↷</button>
 <button data-key="KeyA" aria-label="Шаг влево">←</button><button data-key="ArrowDown" aria-label="Назад">↓</button><button data-key="KeyD" aria-label="Шаг вправо">→</button></div><div id="chart"><canvas id="map" width="1200" height="1200"></canvas><div id="chartLabel"></div></div><button id="punch" hidden>Отметиться</button><div id="note"></div></div>
-<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.5.3</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
+<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.5.4</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
 <section id="setup"><label>Дистанция</label><div class="row" id="courses"><button>Спринт · кварталы</button><button>Классика · лес</button></div>
 <label>Местность</label><div class="row"><select id="area"></select><button id="shuffle" style="flex:0 0 110px">Случайная</button></div><label>Спортсмен</label><div class="row" id="people"></div>
 <details id="wear"><summary>Внешность и клубная форма</summary>
@@ -49,7 +59,7 @@ dialog h2{margin:4px 0 14px;font-size:23px;overflow-wrap:anywhere}
 <details><summary>Конструктор дистанций</summary><button id="edit">Расставить КП на текущей карте</button></details><dialog id="dlg"><b>Планирование дистанции</b><div id="hint"></div><canvas id="plan" width="1200" height="1200"></canvas><div class="row"><button id="clearPlan">Очистить</button><button id="back">Назад</button><button id="cancel">Закрыть</button><button id="save" class="active">Применить</button></div></dialog><details><summary>Своя карта из OCAD · эксперимент</summary><p>Квадратный PNG или JPG без дистанции, север сверху. Укажите ширину участка в метрах. Нажмите на старт и затем на 1–30 КП по порядку. Высоты не импортируются. Белый и зелёный — лес, серый — застройка, жёлтый — поляна. Проверьте результат перед забегом.</p><input type="file" id="file" accept="image/png,image/jpeg"><input type="number" id="size" min="200" max="2000" value="800"> м<canvas id="editor" width="900" height="900" hidden style="display:none"></canvas><div id="count"></div><button id="undo">Отменить точку</button> <button id="apply">Создать</button></details>
 <details><summary>Забег по локальной сети</summary><p id="net">Для игры с друзьями запустите сервер из архива и откройте его адрес в браузере.</p><button id="join" hidden>Участвовать</button></details>
 <p id="info"></p><p id="legend" hidden>Чёрная точка — валун, голубая линия — ручей, две чёрные черты — мост. В густом лесу и вброд темп снижается. Сечение рельефа 3 м.</p></section><button id="go">На старт　↗</button><button id="reset" hidden style="margin-top:10px">Прервать забег</button>
-<p>Удерживайте W (Ц) или ↑, чтобы бежать. ↓ — назад, ← → — поворот. R — включить или выключить автобег. Shift — ускорение. Мышь — обзор с момента старта. Tab — вернуть курсор, щелчок по местности — снова включить обзор. H — режим карты, M — увеличить карту, V — сменить камеру, P — пауза. Z и X — крутить карту вручную, C — север сверху. Пройдите КП по порядку и вернитесь к двойному кругу. На КП и финише нажмите пробел или E (У) в радиусе 4 м. Треугольник направлен к первому КП.</p></main></div>
+<p>Удерживайте W (Ц) или ↑, чтобы бежать. ↓ — назад, ← → — поворот. R — включить или выключить автобег. Shift — ускорение. Мышь — обзор с момента старта. Tab — вернуть курсор, щелчок по местности — снова включить обзор. H — режим карты, M — увеличить карту, V — сменить камеру, P — пауза. Z и X — крутить карту вручную, C — север сверху. Совместите по направлению красный конец компаса и синий север карты. Оранжевый маркер GPS показывает направление взгляда. Пройдите КП по порядку и вернитесь к двойному кругу. На КП и финише нажмите пробел или E (У) в радиусе 4 м. Треугольник направлен к первому КП.</p></main></div>
 <script type=module>
 /*ENGINE*/
 </script><script>
@@ -193,7 +203,14 @@ for(let i=1;i<points.length;i++){
 let [x,z]=points[i],[u,v]=points[i-1],a=Math.atan2(z-v,x-u);m.beginPath();const begin=i===1?symbol:rad,end=i===points.length-1?symbol*.54:rad;m.moveTo(u+begin*cos(a),v+begin*sin(a));m.lineTo(x-end*cos(a),z-end*sin(a));m.stroke()
 for(let r of i===points.length-1?[symbol*.19,symbol*.36]:[rad]){m.beginPath();m.arc(x,z,r,0,PI*2);m.stroke()}
 if(i<points.length-1)m.fillText(i,x+rad,z-rad)}
-m.fillStyle='#164876';m.fillText('↑ N',N*.01,N*.04);m.fillRect(N*.04,N*.956,100,N*.005);m.fillText('100 м',N*.04,N*.946)
+m.save();m.scale(N,N)
+m.strokeStyle='#007aaa';m.fillStyle='#007aaa';m.lineWidth=.0011
+for(let i=0;i<5;i++){
+  const u=.025+i*.2
+  m.beginPath();m.moveTo(u,.017);m.lineTo(u,.918);m.globalAlpha=.44;m.stroke();m.globalAlpha=1
+  m.beginPath();m.moveTo(u,.006);m.lineTo(u-.007,.032);m.lineTo(u+.007,.032);m.closePath();m.fill()
+}
+m.restore();m.fillStyle='#164876';m.fillText('N',N*.038,N*.035);m.fillRect(N*.04,N*.956,100,N*.005);m.fillText('100 м',N*.04,N*.946)
 $('info').textContent=(points.slice(1).reduce((a,[x,z],i)=>a+hypot(x-points[i][0],z-points[i][1]),0)/1000).toFixed(2)+' км по прямой · '+(points.length-2)+' КП · старт и финиш совмещены'
 }
 function blocked(x,z,r=.38){if(custom&&mask)return mask[Math.floor(z/N*256)*256+Math.floor(x/N*256)]===2;return blocks.some(([a,b,w,d])=>x>a-r&&x<a+w+r&&z>b-r&&z<b+d+r)}
@@ -293,6 +310,7 @@ function mapMode(){
 }
 function rotateMap(){
   const fit=1/(abs(cos(paperAngle))+abs(sin(paperAngle)))
+  $('paperNorth').style.transform='rotate('+paperAngle+'rad)'
   $('map').style.transform='rotate('+paperAngle+'rad) scale('+fit+')'
   $('chartLabel').textContent='Z ↶  Карта  ↷ X  ·  C север'
 }
@@ -393,8 +411,16 @@ $('go').onclick=start
 function drawMap(done=false){
 let c=$(done?'route':'map').getContext('2d');c.drawImage(base,0,0);c.save();c.scale(1200/N,1200/N)
 if(done){c.strokeStyle='#0085a4';c.lineWidth=N*.005;c.beginPath();track.forEach(([a,b])=>c.lineTo(a,b));c.stroke()}
-else if(gps){c.translate(x,z);c.rotate(yaw);c.scale(N/850,N/850);c.beginPath();c.moveTo(0,-12);c.lineTo(9,10);c.lineTo(0,6);c.lineTo(-9,10);c.closePath();c.fillStyle='#0077ed';c.strokeStyle='white';c.lineWidth=3;c.stroke();c.fill()}c.restore()}
+else if(gps){c.translate(x,z);c.rotate(yaw);c.scale(N/850,N/850);c.beginPath();c.moveTo(0,-12);c.lineTo(9,10);c.lineTo(0,6);c.lineTo(-9,10);c.closePath();c.fillStyle='#e65d00';c.strokeStyle='white';c.lineWidth=3;c.stroke();c.fill()}c.restore()}
 
+const sight=new T.Vector3()
+function updateCompass(){
+  C.getWorldDirection(sight)
+  const heading=Math.atan2(sight.x,-sight.z)
+  const deg=(Math.round(heading*180/PI)+360)%360
+  $('compassNorth').style.transform='rotate('+(-heading)+'rad)'
+  $('heading').textContent='Курс '+deg+'° · '+['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][Math.round(deg/45)%8]
+}
 function run(dt){
 const direction=down('KeyX')-down('KeyZ')
 if(direction)turnPaper(direction*dt*PI*.65)
@@ -419,8 +445,7 @@ let dist=0;if(third)for(let t=.2;t<=4.2;t+=.2){if(blocked(x-t*sin(yaw),z+t*cos(y
 if(dist<.6)runner.visible=false
 C.position.set(x-dist*sin(yaw),y+1.66+bob+dist*.32,z+dist*cos(yaw));C.rotation.set(pitch-(third?.24:0),-yaw,0,'YXZ')
 $('stats').innerHTML='<b>'+fmt(time)+'</b>　'+Math.round(meters)+' м　'+(d>0?(d/dt).toFixed(1)+' м/с':cruising?'Автобег':'Стоп')+'<br>'+(next===points.length-1?'Финиш':'КП '+next+' / '+(points.length-2)+'　·　код '+(30+next))+'<br><progress max="100" value="'+energy+'"></progress>'
-let deg=(Math.round(yaw*180/PI)%360+360)%360
-$('bearing').innerHTML='<b style="display:inline-block;transform:rotate('+(-deg)+'deg)">↑</b>　'+deg+'°　'+['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][Math.round(deg/45)%8]
+updateCompass()
 if(wait<=0)updatePunch()
 if(gps&&Math.floor(time*10)!==Math.floor((time-dt)*10))drawMap()
 }
