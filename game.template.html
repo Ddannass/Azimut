@@ -3,8 +3,22 @@
 *{box-sizing:border-box}body{margin:0;background:#142522;color:white;font:16px 'Segoe UI',sans-serif;overflow:hidden}canvas{display:block}#screen{position:absolute;inset:0;background:linear-gradient(90deg,#081e20fa,#081e20dd 33%,transparent 84%);padding:5vh 6vw;overflow:auto}main{max-width:490px}h1{font:bold clamp(44px,6vw,90px) Arial;margin:10px 0;letter-spacing:-.06em}small,label{display:block;font:bold 12px Arial;letter-spacing:2px;text-transform:uppercase;color:#b8d2cd;margin:20px 0 8px}small,b{color:#d4fc73}button,select{background:#203739;color:white;border:1px solid #ffffff35;padding:12px;border-radius:9px;font:600 15px Segoe UI;cursor:pointer}button:hover,select:hover{border-color:white}.row{display:flex;gap:7px}.row>*{flex:1;min-width:0}.active,#go{background:#d4fc73;color:#122725}#go{width:100%;margin-top:22px;font-size:19px}p{line-height:1.55;color:#d9e3df;font-size:14px}i{display:inline-block;width:12px;height:12px;border:1px solid #0004;border-radius:50%;margin-right:6px}#hud{position:absolute;inset:0;pointer-events:none}#stats,#bearing,#tip,#note{position:absolute;background:#0c2022df;border-radius:12px;padding:14px 20px;font-variant-numeric:tabular-nums}#stats{left:2%;top:3%;line-height:1.7}#bearing,#note{left:50%;transform:translateX(-50%);top:3%;font-weight:bold}#note{top:25%;color:#dbff78}#note:empty{display:none}#tip{bottom:3%;left:2%;font-size:13px}#map{position:absolute;top:3%;right:2%;width:min(30vw,48vh);border:6px solid white;box-shadow:0 6px 30px #0005}#map.big{width:min(90vw,90vh);right:50%;transform:translateX(50%)}progress{width:100%;accent-color:#cafa63}#results{max-height:30vh;overflow:auto;line-height:1.7}#results canvas{width:220px;float:left;margin-right:15px}
 main{max-width:530px}#screen{padding:2vh 5vw}h1{font-size:48px}label,small{margin:10px 0 5px}button,select{padding:9px}details{margin-top:9px}summary{cursor:pointer;color:#cbef90}#editor{width:100%;cursor:crosshair}input{max-width:100%;padding:6px}#net{color:#d4fc73}#skyInfo{position:absolute;bottom:3%;right:2%;background:#102526cc;padding:10px;border-radius:8px}#map.big{z-index:5}
 dialog{background:#112e30;color:white;border:1px solid #799895;border-radius:14px}dialog::backdrop{background:#071115cc}#plan{width:min(68vh,82vw);cursor:crosshair;margin:10px auto}#wear input{width:53px;height:32px;padding:1px}#wear label{letter-spacing:0;text-transform:none}#map.hand:not(.big){top:auto;bottom:-2%;right:12%;width:min(39vw,47vh);transform:perspective(700px) rotateX(27deg) rotateZ(-9deg) translateY(var(--bob,0px));border:9px solid #f6f5e9}#palm{display:none;position:absolute;bottom:-8%;right:9%;height:25vh;width:8vh;background:linear-gradient(90deg,#112630,#314a57);border-radius:40%;transform:rotate(-30deg)}#palm:before{content:'';position:absolute;top:-7vh;left:-1vh;background:var(--skin);width:9vh;height:13vh;border-radius:45%}#palm:after{content:'';position:absolute;top:-8vh;left:-4vh;background:var(--skin);width:4vh;height:10vh;border-radius:80px;transform:rotate(-35deg);box-shadow:inset -6px -4px 10px #441c1633}#map.hand:not(.big)+#palm{display:block}#skyInfo{z-index:2}#go{margin-top:7px}summary{font-size:14px}#info{margin:5px 0}#note{z-index:6}
+
+.bar,.record{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#library{width:min(95vw,700px)}#report{width:min(96vw,1150px)}
+dialog h2{margin:4px 0 14px;font-size:23px;overflow-wrap:anywhere}
+#library input{background:#e8eeed;color:#153237;border:none;border-radius:8px;padding:10px}
+#storeCourse button{flex:0 0 auto}.record{padding:10px 0;border-top:1px solid #ffffff26;flex-wrap:wrap}
+.record div{flex:1;min-width:145px;overflow-wrap:anywhere}.record p{margin:0;color:#a6c4be}
+#openLibrary{float:right;color:#cffa7a;margin-top:8px}
+.reportGrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(325px,1fr);gap:20px}
+#trail{width:100%;margin-bottom:10px}#summary{font-size:23px;font-weight:bold;color:#d4fc73}
+#progressTime{min-width:40px;flex:1;accent-color:#d4fc73}#timer{font-variant-numeric:tabular-nums}
+#legs{max-height:42vh;overflow:auto}#legs .leg{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;width:100%;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;margin:3px 0}#legs span:first-child{text-align:left}
+#comparison{font-size:14px;color:#ffca91}#archiveStatus{color:#c4dfbc}
+@media(max-width:800px){.reportGrid{display:block}#summary{margin-top:16px}#legs{max-height:none}}
 </style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"></div><div id="tip">H вид карты　 M карта　 V камера　 P пауза　 Shift ускорение</div><canvas id="map" width="1200" height="1200"></canvas><div id="palm"></div><div id="note"></div></div>
-<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.3</small><h1>АЗИМУТ</h1><div id="results"></div>
+<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.4</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
 <section id="setup"><label>Дистанция</label><div class="row" id="courses"><button>Спринт · кварталы</button><button>Классика · лес</button></div>
 <label>Местность</label><div class="row"><select id="area"></select><button id="shuffle" style="flex:0 0 110px">Случайная</button></div><label>Спортсмен</label><div class="row" id="people"></div>
 <details id="wear"><summary>Внешность и клубная форма</summary>
@@ -94,7 +108,7 @@ for(let j=0;j<512;j+=51){c.fillStyle='#fff5e0';c.fillRect(j+8,i+11,31,42);c.fill
 return texture(c)}
 let walls=facade()
 let blank,edited=false
-function build(f,override){edited=!!override;
+function build(f,override){courseName="";if(!custom)customKey="";edited=!!override;
 if(world){S.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){let t=o.material.map;if(t&&t!==walls&&!foliage.includes(t))t.dispose();o.material.bumpMap?.dispose();o.material.dispose()}});groundTex.dispose()}
 forest=f;seed=756+area*719;offset=area*119;world=new T.Group;S.add(world);N=f?1200:500;S.fog=new T.FogExp2(0xd7e3df,f?.006:.0038)
 points=f?[[600,1060],[385,855],[170,586],[410,240],[748,135],[975,332],[810,575],[1040,825],[679,937],[600,1060]]:[[250,450],[151,365],[55,246],[167,144],[302,55],[446,153],[344,238],[445,360],[277,400],[250,450]]
@@ -183,7 +197,7 @@ $('apply').onclick=()=>{
 let n=+$('size').value;if(marks.length<2||n<200||n>2000)return alert('Нужны старт, 1–30 КП и ширина 200–2000 м.')
 let p=marks.map(([a,b])=>[a*n/900,b*n/900])
 if(p.some(([x,z],i)=>Math.min(x,z,n-x,n-z)<6||p.slice(0,i).some(([a,b])=>hypot(a-x,b-z)<12)))return alert('Разнесите точки минимум на 12 м, от края отступите 6 м.')
-custom={n,points:[...p,p[0]],img:source};online=false;build(forest);$('area').selectedIndex=-1;$('apply').parentElement.open=false;$('info').prepend('Своя карта · ')}
+customKey=crypto.randomUUID?.()||String(Date.now());custom={n,points:[...p,p[0]],img:source};online=false;build(forest);$('area').selectedIndex=-1;$('apply').parentElement.open=false;$('info').prepend('Своя карта · ')}
 function raster(g,m){
 m.drawImage(custom.img,0,0,N,N)
 let c=canvas(256);c.fillStyle='white';c.fillRect(0,0,256,256);c.drawImage(custom.img,0,0,256,256)
@@ -325,21 +339,22 @@ function standings(){if(!bots.length)return
 let a=[{name:'Вы',done:time},...bots].sort((a,b)=>(a.done||Infinity)-(b.done||Infinity))
 $('results').insertAdjacentHTML('beforeend','<div style="clear:both"><b>На момент финиша</b><br>'+a.map(b=>b.name+'　'+(b.dnf?'нет пути':b.done?fmt(b.done):time<b.delay?'ждёт старта':'на дистанции')).join('<br>')+'</div>')}
 
+/*TRAINING*/
 choices('courses',choose);choose(0)
 let state='menu',keys={},x,z,yaw,pitch,step,time,energy,next,meters,splits,track,notice=0,third,last=performance.now()
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 function start(){
 if(state!=='pause'){
-;[x,z]=points[0];x=clamp(x-2.7,1,N-1);z=clamp(z-.4,1,N-1);yaw=-.65;pitch=step=time=meters=notice=0;energy=100;next=1;splits=[];track=[[x,z]];third=$('view').selectedIndex;prepare();mapMode()
+;[x,z]=points[0];x=clamp(x-2.7,1,N-1);z=clamp(z-.4,1,N-1);yaw=-.65;pitch=step=time=meters=notice=0;energy=100;next=1;splits=[];track=[[x,z,0]];boundaries=[{t:0,meters:0,index:0}];third=$('view').selectedIndex;prepare();mapMode()
 }
 state='run';$('screen').hidden=true;$('hud').hidden=false;drawMap();R.domElement.requestPointerLock()?.catch(()=>{})
 }
 function stop(done){
-state=done?'menu':'pause';keys={};document.exitPointerLock();$('screen').hidden=false;$('hud').hidden=true;$('setup').hidden=!done;$('reset').hidden=done;$('go').textContent=done?'Новый старт　↗':'Продолжить　↗'
-$('results').innerHTML=done?'<b>Финиш　'+fmt(time)+'　·　'+Math.round(meters)+' м</b><br><canvas id="route" width="1200" height="1200"></canvas>'+splits.map((t,i)=>(i===points.length-2?'Финиш':'КП '+(31+i))+'　'+fmt(t-(splits[i-1]||0))).join('<br>'):'Пауза　'+fmt(time)
-if(done){drawMap(true);standings();sync(true);releaseBots()}
+$('openLibrary').hidden=!done;state=done?'menu':'pause';keys={};document.exitPointerLock();$('screen').hidden=false;$('hud').hidden=true;$('setup').hidden=!done;$('reset').hidden=done;$('go').textContent=done?'Новый старт　↗':'Продолжить　↗'
+$('results').innerHTML=done?'<b>Финиш　'+raceTime(time)+'　·　'+Math.round(meters)+' м</b><br><canvas id="route" width="1200" height="1200"></canvas>'+splits.map((t,i)=>(i===points.length-2?'Финиш':'КП '+(31+i))+'　'+raceTime(t-(splits[i-1]||0))).join('<br>'):'Пауза　'+fmt(time)
+if(done){drawMap(true);standings();sync(true);releaseBots();finishReport()}
 }
-$('reset').onclick=()=>{releaseBots();state='menu';$('setup').hidden=false;$('reset').hidden=true;$('results').innerHTML='';$('go').textContent='На старт　↗'}
+$('reset').onclick=()=>{releaseBots();$('openLibrary').hidden=false;state='menu';$('setup').hidden=false;$('reset').hidden=true;$('results').innerHTML='';$('go').textContent='На старт　↗'}
 $('go').onclick=start
 R.domElement.onclick=()=>{if(state==='run')R.domElement.requestPointerLock()?.catch(()=>{})}
 onkeydown=e=>{if(state!=='run'||e.repeat)return;keys[e.code]=1
@@ -367,9 +382,9 @@ energy=clamp(energy+dt*(fast?-5:down('ShiftLeft')||down('ShiftRight')?0:3),0,100
 let X=clamp(x+dx*v*dt,1,N-1),Z=clamp(z+dz*v*dt,1,N-1)
 if(blocked(X,z))X=x;if(blocked(X,Z))Z=z
 let d=hypot(X-x,Z-z);meters+=d;step+=d*2.35;x=X;z=Z
-if(hypot(track.at(-1)[0]-x,track.at(-1)[1]-z)>2)track.push([x,z])
+if(hypot(track.at(-1)[0]-x,track.at(-1)[1]-z)>2)track.push([x,z,time])
 let [u,w]=points[next]
-if(wait<=0&&hypot(x-u,z-w)<=4){splits.push(time);notice=time+2;next++;if(next===points.length){stop(true);return}}
+if(wait<=0&&hypot(x-u,z-w)<=4){track.push([x,z,time]);boundaries.push({t:time,meters,index:track.length-1});splits.push(time);notice=time+2;next++;if(next===points.length){stop(true);return}}
 let y=height(x,z),bob=d?.038*abs(sin(step)):0
 runner.visible=!!third;runner.position.set(x,y+bob,z);runner.rotation.y=-yaw
 for(let {a,b,s,arm} of limbs){let q=d?s*sin(step):0;a.rotation.x=q*(arm?-.75:.76)+(arm?-.28:.16);b.rotation.x=arm?1.18:-.19-Math.max(0,-q)*1.12}
@@ -382,7 +397,7 @@ $('bearing').innerHTML='<b style="display:inline-block;transform:rotate('+(-deg)
 if(wait<=0)$('note').textContent=notice>time?'✓ КП '+(29+next)+'　'+fmt(splits.at(-1)):''
 $('map').style.setProperty('--bob',3*sin(step)+'px');if(gps&&Math.floor(time*10)!==Math.floor((time-dt)*10))drawMap()
 }
-function frame(now){
+function frame(now){tickReport(now);
 let dt=Math.min(.1,(now-last)/1000);last=now
 if(state==='run')run(dt)
 else if(state==='menu'){
