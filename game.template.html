@@ -2,17 +2,22 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#142522;color:white;font:16px 'Segoe UI',sans-serif;overflow:hidden}canvas{display:block}#screen{position:absolute;inset:0;background:linear-gradient(90deg,#081e20fa,#081e20dd 33%,transparent 84%);padding:5vh 6vw;overflow:auto}main{max-width:490px}h1{font:bold clamp(44px,6vw,90px) Arial;margin:10px 0;letter-spacing:-.06em}small,label{display:block;font:bold 12px Arial;letter-spacing:2px;text-transform:uppercase;color:#b8d2cd;margin:20px 0 8px}small,b{color:#d4fc73}button,select{background:#203739;color:white;border:1px solid #ffffff35;padding:12px;border-radius:9px;font:600 15px Segoe UI;cursor:pointer}button:hover,select:hover{border-color:white}.row{display:flex;gap:7px}.row>*{flex:1;min-width:0}.active,#go{background:#d4fc73;color:#122725}#go{width:100%;margin-top:22px;font-size:19px}p{line-height:1.55;color:#d9e3df;font-size:14px}i{display:inline-block;width:12px;height:12px;border:1px solid #0004;border-radius:50%;margin-right:6px}#hud{position:absolute;inset:0;pointer-events:none}#stats,#bearing,#tip,#note{position:absolute;background:#0c2022df;border-radius:12px;padding:14px 20px;font-variant-numeric:tabular-nums}#stats{left:2%;top:3%;line-height:1.7}#bearing,#note{left:50%;transform:translateX(-50%);top:3%;font-weight:bold}#note{top:25%;color:#dbff78}#note:empty{display:none}#tip{bottom:3%;left:2%;font-size:13px}#map{position:absolute;top:3%;right:2%;width:min(30vw,48vh);border:6px solid white;box-shadow:0 6px 30px #0005}#map.big{width:min(90vw,90vh);right:50%;transform:translateX(50%)}progress{width:100%;accent-color:#cafa63}#results{max-height:30vh;overflow:auto;line-height:1.7}#results canvas{width:220px;float:left;margin-right:15px}
 main{max-width:530px}#screen{padding:2vh 5vw}h1{font-size:48px}label,small{margin:10px 0 5px}button,select{padding:9px}details{margin-top:9px}summary{cursor:pointer;color:#cbef90}#editor{width:100%;cursor:crosshair}input{max-width:100%;padding:6px}#net{color:#d4fc73}#skyInfo{position:absolute;bottom:3%;right:2%;background:#102526cc;padding:10px;border-radius:8px}#map.big{z-index:5}
-</style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"></div><div id="tip">M карта　 V камера　 P пауза　 Shift ускорение</div><canvas id="map" width="1200" height="1200"></canvas><div id="note"></div></div>
-<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.2</small><h1>АЗИМУТ</h1><div id="results"></div>
+dialog{background:#112e30;color:white;border:1px solid #799895;border-radius:14px}dialog::backdrop{background:#071115cc}#plan{width:min(68vh,82vw);cursor:crosshair;margin:10px auto}#wear input{width:53px;height:32px;padding:1px}#wear label{letter-spacing:0;text-transform:none}#map.hand:not(.big){top:auto;bottom:-2%;right:12%;width:min(39vw,47vh);transform:perspective(700px) rotateX(27deg) rotateZ(-9deg) translateY(var(--bob,0px));border:9px solid #f6f5e9}#palm{display:none;position:absolute;bottom:-8%;right:9%;height:25vh;width:8vh;background:linear-gradient(90deg,#112630,#314a57);border-radius:40%;transform:rotate(-30deg)}#palm:before{content:'';position:absolute;top:-7vh;left:-1vh;background:var(--skin);width:9vh;height:13vh;border-radius:45%}#palm:after{content:'';position:absolute;top:-8vh;left:-4vh;background:var(--skin);width:4vh;height:10vh;border-radius:80px;transform:rotate(-35deg);box-shadow:inset -6px -4px 10px #441c1633}#map.hand:not(.big)+#palm{display:block}#skyInfo{z-index:2}#go{margin-top:7px}summary{font-size:14px}#info{margin:5px 0}#note{z-index:6}
+</style><body><div id="hud" hidden><div id="skyInfo"></div><div id="stats"></div><div id="bearing"></div><div id="tip">H вид карты　 M карта　 V камера　 P пауза　 Shift ускорение</div><canvas id="map" width="1200" height="1200"></canvas><div id="palm"></div><div id="note"></div></div>
+<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.3</small><h1>АЗИМУТ</h1><div id="results"></div>
 <section id="setup"><label>Дистанция</label><div class="row" id="courses"><button>Спринт · кварталы</button><button>Классика · лес</button></div>
 <label>Местность</label><div class="row"><select id="area"></select><button id="shuffle" style="flex:0 0 110px">Случайная</button></div><label>Спортсмен</label><div class="row" id="people"></div>
+<details id="wear"><summary>Внешность и клубная форма</summary>
+<div class="row"><select id="sex"><option>Женщина</option><option>Мужчина</option></select><select id="style"><option>Хвост</option><option>Короткие</option><option>Пучок</option></select><select id="kit"><option>Однотонная</option><option>Полосы</option><option>Контрастные рукава</option></select></div>
+<div class="row"><label>Кожа<br><input type="color" id="c0"></label><label>Волосы<br><input type="color" id="c1"></label><label>Майка<br><input type="color" id="c2"></label><label>Акцент<br><input type="color" id="c3"></label><label>Кроссовки<br><input type="color" id="c4"></label></div></details>
+<label>Старт · соперники · уровень</label><div class="row"><select id="mode"><option>Раздельный</option><option>Массовый</option></select><select id="bots"><option value="0">Без ИИ</option><option value="3" selected>3 бегуна</option><option value="6">6 бегунов</option><option value="10">10 бегунов</option></select><select id="level"><option>Новички</option><option selected>Любители</option><option>Элита</option></select></div>
 <label>Навигация</label><div class="row" id="assist"><button>Карта и компас</button><button>С GPS</button></div>
-<label>Камера и графика</label><div class="row"><select id="view"><option>От 1-го лица</option><option>От 3-го лица</option></select><select id="quality"><option>Стандарт</option><option>Высокое</option><option>Экономное</option></select></div>
+<label>Камера · графика · карта</label><div class="row"><select id="view"><option>От 1-го лица</option><option>От 3-го лица</option></select><select id="quality"><option>Стандарт</option><option>Высокое</option><option>Экономное</option></select><select id="display"><option>На экране</option><option>В руках</option><option>По запросу</option></select></div>
 <label>Погода · сезон · освещение</label><div class="row"><select id="weather"><option>Ясно</option><option>Облачно</option><option>Туман</option><option>Дождь</option><option>Переменная</option></select><select id="season"><option>Лето</option><option>Осень</option><option>Зима</option><option>Весна</option></select><select id="light"><option>День</option><option>Закат</option><option>Ночь</option></select></div>
-<details><summary>Своя карта из OCAD · эксперимент</summary><p>Квадратный PNG или JPG без дистанции, север сверху. Укажите ширину участка в метрах. Нажмите на старт и затем на 8 КП по порядку. Высоты не импортируются. Белый и зелёный — лес, серый — застройка, жёлтый — поляна. Проверьте результат перед забегом.</p><input type="file" id="file" accept="image/png,image/jpeg"><input type="number" id="size" min="200" max="2000" value="800"> м<canvas id="editor" width="900" height="900" hidden style="display:none"></canvas><div id="count"></div><button id="undo">Отменить точку</button> <button id="apply">Создать</button></details>
+<details><summary>Конструктор дистанций</summary><button id="edit">Расставить КП на текущей карте</button></details><dialog id="dlg"><b>Планирование дистанции</b><div id="hint"></div><canvas id="plan" width="1200" height="1200"></canvas><div class="row"><button id="clearPlan">Очистить</button><button id="back">Назад</button><button id="cancel">Закрыть</button><button id="save" class="active">Применить</button></div></dialog><details><summary>Своя карта из OCAD · эксперимент</summary><p>Квадратный PNG или JPG без дистанции, север сверху. Укажите ширину участка в метрах. Нажмите на старт и затем на 1–30 КП по порядку. Высоты не импортируются. Белый и зелёный — лес, серый — застройка, жёлтый — поляна. Проверьте результат перед забегом.</p><input type="file" id="file" accept="image/png,image/jpeg"><input type="number" id="size" min="200" max="2000" value="800"> м<canvas id="editor" width="900" height="900" hidden style="display:none"></canvas><div id="count"></div><button id="undo">Отменить точку</button> <button id="apply">Создать</button></details>
 <details><summary>Забег по локальной сети</summary><p id="net">Для игры с друзьями запустите сервер из архива и откройте его адрес в браузере.</p><button id="join" hidden>Участвовать</button></details>
 <p id="info"></p></section><button id="go">На старт　↗</button><button id="reset" hidden style="margin-top:10px">Прервать забег</button>
-<p>WASD — бег, мышь или стрелки — обзор. M — увеличить карту, V — сменить камеру, P — пауза. Север сверху. Пройдите КП по порядку и вернитесь к двойному кругу. Отметка автоматическая в радиусе 4 м.</p></main></div>
+<p>WASD — бег, мышь или стрелки — обзор. H — режим карты, M — увеличить карту, V — сменить камеру, P — пауза. Север сверху. Пройдите КП по порядку и вернитесь к двойному кругу. Отметка автоматическая в радиусе 4 м.</p></main></div>
 <script type=module>
 /*ENGINE*/
 </script><script>
@@ -34,13 +39,19 @@ let sky=canvas(512),grad=sky.createLinearGradient(0,0,0,512)
 let dome=mesh(new T.SphereGeometry(900,40,32),new T.MeshBasicMaterial({map:texture(sky),side:T.BackSide,fog:false}),0,0,0)
 const athletes=[['Ася','#ff5632','#efb78d','#542f20'],['Марк','#008fe8','#975338','#271914'],['Лена','#ab49e3','#ffcc98','#cb8536'],['Илья','#00b494','#d59a70','#402e23']]
 let runner,limbs,person=0,forest=0,gps=0,world,N,points,blocks,base,paths
+function preset(i){let [,shirt,skin,hair]=athletes[i];[skin,hair,shirt,'#ffffff',shirt].forEach((v,j)=>$('c'+j).value=v);$('sex').selectedIndex=$('style').selectedIndex=i%2;avatar(i)}
+$('wear').onchange=()=>avatar(person)
 function avatar(i){
 person=i;if(runner){S.remove(runner);runner.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})};runner=new T.Group;S.add(runner);limbs=[]
-let [,shirt,skin,hair]=athletes[i],dark=0x19293b
+let [skin,hair,shirt,accent,shoes]=Array.from({length:5},(_,i)=>$('c'+i).value),dark=0x19293b,kit=$('kit').selectedIndex
+runner.scale.x=$('sex').selectedIndex?1.09:.94
+$('palm').style.setProperty('--skin',skin)
+if(kit===1)for(let h of [1.12,1.42])round(runner,0,h,0,.219,.047,.149,accent)
+if($('style').selectedIndex===2)round(runner,0,1.82,.075,.09,.08,.08,hair)
 function round(p,x,y,z,w,h,d,m){let a=mesh(new T.SphereGeometry(1,16,12),m,x,y,z,p);a.scale.set(w,h,d);return a}
 round(runner,0,1.26,0,.225,.36,.15,shirt);round(runner,0,1,0,.19,.16,.14,dark)
 round(runner,0,1.68,-.045,.118,.15,.13,skin);round(runner,0,1.75,-.025,.126,.095,.135,hair)
-if(i%2===0)round(runner,0,1.68,.125,.065,.13,.06,hair)
+if(!$("style").selectedIndex)round(runner,0,1.68,.125,.065,.13,.06,hair)
 
 round(runner,0,1.699,-.121,.122,.045,.066,0x183648)
 round(runner,0,1.655,-.17,.019,.025,.02,skin)
@@ -53,13 +64,13 @@ mesh(new T.PlaneGeometry(1.15,.84),new T.MeshBasicMaterial({map:texture(sh),tran
 for(let s of [-1,1]){
 for(let arm of [false,true]){
 let a=new T.Group,b=new T.Group;runner.add(a);a.add(b);a.position.set(s*(arm?.23:.104),arm?1.44:.98,0);b.position.y=arm?-.31:-.44
-round(a,0,b.position.y/2,0,arm?.069:.097,-b.position.y*.61,arm?.07:.105,arm?shirt:dark)
+round(a,0,b.position.y/2,0,arm?.069:.097,-b.position.y*.61,arm?.07:.105,arm?(kit===2?accent:shirt):dark)
 round(b,0,arm?-.15:-.2,0,.062,arm?.18:.236,.07,arm?skin:dark)
-if(!arm)round(b,0,-.418,-.06,.08,.065,.15,shirt)
+if(!arm)round(b,0,-.418,-.06,.08,.065,.15,shoes)
 limbs.push({a,b,s,arm})}}}
 function choices(id,fn,idx=0){let l=[...$(id).children];l.forEach((b,i)=>{b.classList.toggle('active',i===idx);b.onclick=()=>{choices(id,fn,i);fn(i)}})}
 $('people').innerHTML=athletes.map(([n,c])=>'<button><i style="background:'+c+'"></i>'+n+'</button>').join('')
-choices('people',avatar);avatar(0);choices('assist',i=>gps=i)
+choices('people',preset);preset(0);choices('assist',i=>gps=i)
 let area=0,custom=null,mask=null,offset=0
 const titles=['Набережная|Лицей|Старый центр|Сосновый квартал|Университет|Северный парк|Олимпийский|Тихие дворы|Кирпичные дома|Восточный|Южные сады|Академический','Перевал|Медвежий лог|Лисья балка|Три холма|Ельник|Каменный бор|Дальний склон|Чаща|Высокий мыс|Олений хребет|Берёзовый лес|Сосновые гряды'].map(t=>t.split('|'))
 function choose(f){custom=null;area=0;$('area').innerHTML=titles[f].map(t=>'<option>'+t+'</option>').join('');build(f)}
@@ -82,7 +93,8 @@ for(let i=0;i<512;i+=64){c.fillStyle='#a79685';c.fillRect(0,i,512,3)
 for(let j=0;j<512;j+=51){c.fillStyle='#fff5e0';c.fillRect(j+8,i+11,31,42);c.fillStyle=rand()<.2?'#475863':'#77909c';c.fillRect(j+10,i+12,27,38);c.fillStyle='#dbd9cd';c.fillRect(j+22,i+12,2,38);c.fillRect(j+10,i+23,27,2);c.fillStyle='#41332555';c.fillRect(j+9,i+12,29,6)}}
 return texture(c)}
 let walls=facade()
-function build(f){
+let blank,edited=false
+function build(f,override){edited=!!override;
 if(world){S.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){let t=o.material.map;if(t&&t!==walls&&!foliage.includes(t))t.dispose();o.material.bumpMap?.dispose();o.material.dispose()}});groundTex.dispose()}
 forest=f;seed=756+area*719;offset=area*119;world=new T.Group;S.add(world);N=f?1200:500;S.fog=new T.FogExp2(0xd7e3df,f?.006:.0038)
 points=f?[[600,1060],[385,855],[170,586],[410,240],[748,135],[975,332],[810,575],[1040,825],[679,937],[600,1060]]:[[250,450],[151,365],[55,246],[167,144],[302,55],[446,153],[344,238],[445,360],[277,400],[250,450]]
@@ -135,6 +147,7 @@ let detail=texture(noise);detail.wrapS=detail.wrapT=T.RepeatWrapping;detail.repe
 let terrain=new T.MeshStandardMaterial({name:"ground",map:groundTex,bumpMap:detail,bumpScale:.035})
 terrain.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.6 + texture2D(bumpMap,vBumpMapUv).r * 0.7;')}
 mesh(geo,terrain,0,0,0,world)
+blank=canvas(1200);blank.drawImage(base,0,0);if(override)points=override
 for(let [i,[x,z]] of points.entries()){
 if(!i)continue
 let y=height(x,z);box(x,y+.78,z,.055,1.6,.055,0x313236,world)
@@ -150,7 +163,7 @@ let [x,z]=points[i],[u,v]=points[i-1],a=Math.atan2(z-v,x-u);m.beginPath();m.move
 for(let r of i===points.length-1?[rad,rad*1.42]:[rad]){m.beginPath();m.arc(x,z,r,0,PI*2);m.stroke()}
 if(i<points.length-1)m.fillText(i,x+rad,z-rad)}
 m.fillStyle='#164876';m.fillText('↑ N',N*.01,N*.04);m.fillRect(N*.04,N*.956,100,N*.005);m.fillText('100 м',N*.04,N*.946)
-$('info').textContent=(points.slice(1).reduce((a,[x,z],i)=>a+hypot(x-points[i][0],z-points[i][1]),0)/1000).toFixed(2)+' км по прямой · 8 КП · старт и финиш совмещены'
+$('info').textContent=(points.slice(1).reduce((a,[x,z],i)=>a+hypot(x-points[i][0],z-points[i][1]),0)/1000).toFixed(2)+' км по прямой · '+(points.length-2)+' КП · старт и финиш совмещены'
 }
 function blocked(x,z,r=.38){if(custom&&mask)return mask[Math.floor(z/N*256)*256+Math.floor(x/N*256)]===2;return blocks.some(([a,b,w,d])=>x>a-r&&x<a+w+r&&z>b-r&&z<b+d+r)}
 let groundTex
@@ -159,15 +172,15 @@ function paint(){
 if(!source)return
 ed.drawImage(source,0,0,900,900);ed.fillStyle='#b90077';ed.font='bold 30px Arial'
 marks.forEach(([a,b],i)=>{ed.beginPath();ed.arc(a,b,10,0,PI*2);ed.fill();ed.fillText(i||'С',a+12,b)})
-$('count').textContent=marks.length===9?'Можно создать карту':marks.length?'Укажите КП '+marks.length:'Укажите старт'
+$('count').textContent=marks.length===31?'Можно создать карту':marks.length?'Укажите КП '+marks.length:'Укажите старт'
 }
 $('file').onchange=async()=>{let file=$('file').files[0];if(!file)return
 let img=await createImageBitmap(file);if(img.width!==img.height)return alert('Обрежьте карту до квадрата.')
 source=img;marks=[];$('editor').style.display='block';paint()}
-$('editor').onclick=e=>{if(marks.length>=9)return;let r=ed.canvas.getBoundingClientRect();marks.push([(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*900/r.height]);paint()}
+$('editor').onclick=e=>{if(marks.length>=31)return;let r=ed.canvas.getBoundingClientRect();marks.push([(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*900/r.height]);paint()}
 $('undo').onclick=()=>{marks.pop();paint()}
 $('apply').onclick=()=>{
-let n=+$('size').value;if(marks.length!==9||n<200||n>2000)return alert('Нужны старт, 8 КП и ширина 200–2000 м.')
+let n=+$('size').value;if(marks.length<2||n<200||n>2000)return alert('Нужны старт, 1–30 КП и ширина 200–2000 м.')
 let p=marks.map(([a,b])=>[a*n/900,b*n/900])
 if(p.some(([x,z],i)=>Math.min(x,z,n-x,n-z)<6||p.slice(0,i).some(([a,b])=>hypot(a-x,b-z)<12)))return alert('Разнесите точки минимум на 12 м, от края отступите 6 м.')
 custom={n,points:[...p,p[0]],img:source};online=false;build(forest);$('area').selectedIndex=-1;$('apply').parentElement.open=false;$('info').prepend('Своя карта · ')}
@@ -213,11 +226,11 @@ $('skyInfo').textContent=(idx===3&&k===2?'Снег':$('weather').options[idx].te
 $('light').onchange=()=>cachedWorld=null
 let online=false,peers=new Map(),id=Math.random().toString(36).slice(2),busy=false,lastSend=0
 if(location.protocol==='http:'&&location.search){
-$('join').hidden=false;$('net').textContent='Выберите одинаковую встроенную карту и условия. Старт раздельный. Время каждого бегуна считается отдельно.'
-$('join').onclick=()=>{if(custom)return alert('Выберите встроенную карту');online=!online;$('join').textContent=online?'Отключиться':'Участвовать'}}
-function room(){return [forest,area,$('weather').selectedIndex,$('season').selectedIndex,$('light').selectedIndex,gps].join('-')}
+$('join').hidden=false;$('net').textContent='Выберите одинаковую встроенную карту и условия. Выберите одинаковый тип старта. При массовом старте у группы 15 секунд на подключение. Время каждого бегуна считается отдельно.'
+$('join').onclick=()=>{if(custom||edited)return alert('Выберите встроенную карту');online=!online;$('join').textContent=online?'Отключиться':'Участвовать'}}
+function room(){return [forest,area,$('weather').selectedIndex,$('season').selectedIndex,$('light').selectedIndex,gps,+mass(),heat].join('-')}
 async function sync(done=false){
-if(!online||custom||busy&&!done)return
+if(!online||custom||!Number.isFinite(gun)||busy&&!done)return
 busy=true
 try{
 let res=await fetch('/race'+location.search,{method:'POST',body:JSON.stringify({id,room:room(),x,z,yaw,person,next,time,done}),signal:AbortSignal.timeout(2400)})
@@ -227,7 +240,7 @@ if(!online||state!=='run'&&!done)return
 for(let [key,o] of peers)if(!list.some(p=>p.id===key)){S.remove(o);peers.delete(key)}
 for(let p of list){
 let o=peers.get(p.id)
-if(!o){o=runner.clone();o.traverse(a=>{if(a.material?.color.getHex()===new T.Color(athletes[person][1]).getHex()){a.material=a.material.clone();a.material.color.set(athletes[p.person][1])}})
+if(!o){o=runner.clone();o.traverse(a=>{if(a.material?.color.getHex()===new T.Color($('c2').value).getHex()){a.material=a.material.clone();a.material.color.set(athletes[p.person][1])}})
 peers.set(p.id,o);S.add(o);o.position.set(p.x,height(p.x,p.z),p.z)}
 o.visible=!p.done;o.userData.dest=new T.Vector3(p.x,height(p.x,p.z),p.z);o.rotation.y=-p.yaw}
 if(done)$('results').append(document.createElement('br'),'Результаты группы · '+[...list.filter(p=>p.done),{time,person}].sort((a,b)=>a.time-b.time).map(p=>athletes[p.person][0]+' '+fmt(p.time)).join(' / '))
@@ -237,26 +250,102 @@ if(!online||state!=='run'){for(let o of peers.values())S.remove(o);peers.clear()
 if(now-lastSend>140){lastSend=now;sync()}
 for(let o of peers.values()){o.position.lerp(o.userData.dest,.32);limbs.forEach(({a,b})=>{let child=o.children[runner.children.indexOf(a)];child.rotation.x=a.rotation.x;child.children[0].rotation.x=b.rotation.x})}}
 
+let draft=[],bots=[],gun=0,heat=0
+const mass=()=>$('mode').selectedIndex===1
+function mapMode(){let m=$('map');m.classList.toggle('hand',$('display').selectedIndex===1);m.style.display=$('display').selectedIndex===2&&!m.classList.contains('big')?'none':'block'}
+function redraw(){
+let c=$('plan').getContext('2d');c.drawImage(blank.canvas,0,0);c.lineWidth=5;c.strokeStyle=c.fillStyle='#b90077';c.font='bold 34px Arial';c.beginPath()
+draft.forEach(([a,b],i)=>{let x=a*1200/N,y=b*1200/N;c.lineTo(x,y);c.fillText(i||'С',x+16,y-16)})
+c.closePath();c.stroke()
+for(let [x,z] of draft){c.beginPath();c.arc(x*1200/N,z*1200/N,15,0,PI*2);c.stroke()}
+$('hint').textContent=draft.length?'КП '+(draft.length-1)+' / 30 · финиш на старте':'Нажмите на место старта, затем на места КП'}
+$('edit').onclick=()=>{draft=points.slice(0,-1);$('dlg').showModal();redraw()}
+$('clearPlan').onclick=()=>{draft=[];redraw()}
+$('back').onclick=()=>{draft.pop();redraw()}
+$('cancel').onclick=()=>$('dlg').close()
+$('plan').onclick=e=>{let r=e.target.getBoundingClientRect(),a=(e.clientX-r.left)*N/r.width,b=(e.clientY-r.top)*N/r.height
+if(draft.length>=31||Math.min(a,b,N-a,N-b)<6||blocked(a,b,3)||draft.some(([x,z])=>hypot(a-x,b-z)<12))return $('hint').textContent='Выберите свободное место в 12 м от других точек, до 30 КП.'
+draft.push([a,b]);redraw()}
+$('save').onclick=()=>{if(draft.length<2)return;$('dlg').close();online=false;$('join').textContent='Участвовать';build(forest,[...draft,draft[0]])}
+function routes(){
+let n=256,w=N/n,grid=new Uint8Array(n*n),q=new Int32Array(n*n),prev=new Int32Array(n*n)
+const key=([x,z])=>Math.floor(z/w)*n+Math.floor(x/w),loc=i=>[(i%n+.5)*w,(Math.floor(i/n)+.5)*w]
+if(!forest||custom)for(let i=0;i<grid.length;i++)grid[i]=+blocked(...loc(i),.55)
+function clear([x,z],[a,b]){
+if(forest&&!custom)return true
+let count=Math.ceil(hypot(a-x,b-z)/Math.min(w*.45,1.5))
+for(let j=1;j<=count;j++)if(blocked(x+(a-x)*j/count,z+(b-z)*j/count,.42))return false
+return true}
+return points.slice(1).map((end,j)=>{
+let start=points[j];if(clear(start,end))return [end]
+let from=key(start),to=key(end);prev.fill(-1);prev[from]=from;q[0]=from
+for(let h=0,t=1;h<t&&prev[to]<0;h++){
+let a=q[h];for(let b of [a-1,a+1,a+n,a-n]){
+if(b<0||b>=n*n||abs(a%n-b%n)>1||grid[b]||prev[b]>=0)continue
+prev[b]=a;q[t++]=b}}
+if(prev[to]<0)return null
+let raw=[end];for(let a=to;a!==from;a=prev[a])raw.push(loc(a))
+raw.push(start);raw.reverse();let result=[]
+for(let a=0;a<raw.length-1;){let b=raw.length-1;while(b>a+1&&!clear(raw[a],raw[b]))b--;result.push(raw[b]);a=b}
+return result})}
+function releaseBots(){for(let b of bots){S.remove(b.o);b.mat.dispose()}bots=[]}
+function prepare(){
+releaseBots();let botSeed=134+area*79+forest*9;const dice=()=>online?(botSeed=botSeed*16807%2147483647)/2147483647:Math.random();$('map').classList.remove('big');heat=0;let count=+$('bots').value,level=$('level').selectedIndex,legs=count?routes():[]
+let colors=['#1573ff','#e83354','#ffb900','#00998e','#b343da','#57721b','#ff7740','#413ce0','#991849','#28bcdd']
+for(let i=0;i<count;i++){
+let o=runner.clone(),mat=new T.MeshStandardMaterial({color:colors[i]})
+o.traverse(a=>{if(a.material?.color.getHex()===new T.Color($('c2').value).getHex())a.material=mat})
+S.add(o);let off=(i%5-2)*1.1,ax=x+off,az=z+1.6+Math.floor(i/5)
+if(blocked(ax,az)){ax=x;az=z}
+o.position.set(ax,height(ax,az),az);o.visible=mass()
+let path=[],dnf=false
+for(let leg of legs){if(!leg){dnf=true;break}
+let error=dice()<[.52,.23,.06][level]
+leg.forEach(([u,v],j)=>path.push({u,v,delay:error&&j===0?4+dice()*[23,13,6][level]:0}))}
+bots.push({o,mat,path,dnf,speed:[3.35,4.35,5.25][level]*(.92+.16*Math.random()),delay:mass()?0:(i+1)*10,phase:i,wait:0,name:['Даша','Роман','Алина','Олег','Юля','Павел','Мила','Игорь','Саша','Ян'][i]})}
+gun=performance.now()+(mass()?5000:0)
+if(online&&mass()){
+gun=Infinity
+fetch('/start'+location.search,{method:'POST',body:room(),signal:AbortSignal.timeout(4500)}).then(r=>r.json()).then(data=>{heat=data.heat;gun=performance.now()+data.wait}).catch(()=>{online=false;gun=0;notice=0;stop(false);$('results').textContent='Сервер недоступен. Продолжить без сети?'})}}
+function advance(dt){
+for(let b of bots){
+if(b.done||time<b.delay)continue
+let o=b.o,p=o.position,t=b.path[0]
+if(!t){o.visible=false;b.done=time-b.delay;continue}
+o.visible=true
+if(b.wait>0){b.wait-=dt;o.rotation.y+=dt;continue}
+let dx=t.u-p.x,dz=t.v-p.z,d=hypot(dx,dz)
+if(d<.5){b.path.shift();continue}
+if(t.delay&&d<35){b.wait=t.delay;t.delay=0;continue}
+let v=b.speed*dt*(forest?.79:.96)*(1-wet*.07),r=Math.min(v/d,1)
+p.x+=dx*r;p.z+=dz*r;p.y=height(p.x,p.z);o.rotation.y=Math.atan2(-dx,-dz);b.phase+=v*2.35
+for(let {a,s,arm} of limbs){let u=o.children[runner.children.indexOf(a)],q=s*sin(b.phase);u.rotation.x=q*(arm?-.75:.76)+(arm?-.28:.16);u.children[0].rotation.x=arm?1.18:-.19-Math.max(0,-q)*1.12}
+}}
+function standings(){if(!bots.length)return
+let a=[{name:'Вы',done:time},...bots].sort((a,b)=>(a.done||Infinity)-(b.done||Infinity))
+$('results').insertAdjacentHTML('beforeend','<div style="clear:both"><b>На момент финиша</b><br>'+a.map(b=>b.name+'　'+(b.dnf?'нет пути':b.done?fmt(b.done):time<b.delay?'ждёт старта':'на дистанции')).join('<br>')+'</div>')}
+
 choices('courses',choose);choose(0)
 let state='menu',keys={},x,z,yaw,pitch,step,time,energy,next,meters,splits,track,notice=0,third,last=performance.now()
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 function start(){
 if(state!=='pause'){
-;[x,z]=points[0];x=clamp(x-2.7,1,N-1);z=clamp(z-.4,1,N-1);yaw=-.65;pitch=step=time=meters=notice=0;energy=100;next=1;splits=[];track=[[x,z]];third=$('view').selectedIndex
+;[x,z]=points[0];x=clamp(x-2.7,1,N-1);z=clamp(z-.4,1,N-1);yaw=-.65;pitch=step=time=meters=notice=0;energy=100;next=1;splits=[];track=[[x,z]];third=$('view').selectedIndex;prepare();mapMode()
 }
 state='run';$('screen').hidden=true;$('hud').hidden=false;drawMap();R.domElement.requestPointerLock()?.catch(()=>{})
 }
 function stop(done){
 state=done?'menu':'pause';keys={};document.exitPointerLock();$('screen').hidden=false;$('hud').hidden=true;$('setup').hidden=!done;$('reset').hidden=done;$('go').textContent=done?'Новый старт　↗':'Продолжить　↗'
-$('results').innerHTML=done?'<b>Финиш　'+fmt(time)+'　·　'+Math.round(meters)+' м</b><br><canvas id="route" width="1200" height="1200"></canvas>'+splits.map((t,i)=>(i===8?'Финиш':'КП '+(31+i))+'　'+fmt(t-(splits[i-1]||0))).join('<br>'):'Пауза　'+fmt(time)
-if(done){drawMap(true);sync(true)}
+$('results').innerHTML=done?'<b>Финиш　'+fmt(time)+'　·　'+Math.round(meters)+' м</b><br><canvas id="route" width="1200" height="1200"></canvas>'+splits.map((t,i)=>(i===points.length-2?'Финиш':'КП '+(31+i))+'　'+fmt(t-(splits[i-1]||0))).join('<br>'):'Пауза　'+fmt(time)
+if(done){drawMap(true);standings();sync(true);releaseBots()}
 }
-$('reset').onclick=()=>{state='menu';$('setup').hidden=false;$('reset').hidden=true;$('results').innerHTML='';$('go').textContent='На старт　↗'}
+$('reset').onclick=()=>{releaseBots();state='menu';$('setup').hidden=false;$('reset').hidden=true;$('results').innerHTML='';$('go').textContent='На старт　↗'}
 $('go').onclick=start
 R.domElement.onclick=()=>{if(state==='run')R.domElement.requestPointerLock()?.catch(()=>{})}
 onkeydown=e=>{if(state!=='run'||e.repeat)return;keys[e.code]=1
 if(e.code==='KeyV')third=!third
-if(e.code==='KeyM')$('map').classList.toggle('big')
+if(e.code==='KeyM'){$('map').classList.toggle('big');mapMode()}
+if(e.code==='KeyH'){$('display').selectedIndex=($('display').selectedIndex+1)%3;mapMode()}
 if(['KeyP','Escape'].includes(e.code))stop(false)}
 onkeyup=e=>delete keys[e.code]
 onblur=()=>{if(state==='run')stop(false)}
@@ -267,7 +356,10 @@ if(done){c.strokeStyle='#0085a4';c.lineWidth=N*.005;c.beginPath();track.forEach(
 else if(gps){c.translate(x,z);c.rotate(yaw);c.scale(N/500,N/500);c.beginPath();c.moveTo(0,-12);c.lineTo(9,10);c.lineTo(0,6);c.lineTo(-9,10);c.closePath();c.fillStyle='#0077ed';c.strokeStyle='white';c.lineWidth=3;c.stroke();c.fill()}c.restore()}
 let down=k=>keys[k]?1:0
 function run(dt){
-time+=dt;yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*2
+let wait=(gun-performance.now())/1000
+if(wait>0){$('note').textContent=Number.isFinite(wait)?'Старт через '+Math.ceil(wait):'Ожидаем сервер';dt=0}
+else{time+=dt;advance(dt)}
+yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*2
 let a=down('KeyW')-down('KeyS'),b=down('KeyD')-down('KeyA'),l=hypot(a,b)||1,dx=(a*sin(yaw)+b*cos(yaw))/l,dz=(-a*cos(yaw)+b*sin(yaw))/l
 let path=custom?mask[Math.floor(z/N*256)*256+Math.floor(x/N*256)]===0:paths.some(t=>Math.min(abs(t-x),abs(t-z))<(forest?2:6)),grade=height(x+dx,z+dz)-height(x,z),fast=(down('ShiftLeft')||down('ShiftRight'))&&energy>1&&(a||b)
 let v=(1-wet*.07)*(fast?6.6:4.15)*(path?1:forest?.71:.88)*clamp(1-grade*2,.42,1.15)
@@ -277,18 +369,18 @@ if(blocked(X,z))X=x;if(blocked(X,Z))Z=z
 let d=hypot(X-x,Z-z);meters+=d;step+=d*2.35;x=X;z=Z
 if(hypot(track.at(-1)[0]-x,track.at(-1)[1]-z)>2)track.push([x,z])
 let [u,w]=points[next]
-if(hypot(x-u,z-w)<=4){splits.push(time);notice=time+2;next++;if(next===points.length){stop(true);return}}
+if(wait<=0&&hypot(x-u,z-w)<=4){splits.push(time);notice=time+2;next++;if(next===points.length){stop(true);return}}
 let y=height(x,z),bob=d?.038*abs(sin(step)):0
 runner.visible=!!third;runner.position.set(x,y+bob,z);runner.rotation.y=-yaw
 for(let {a,b,s,arm} of limbs){let q=d?s*sin(step):0;a.rotation.x=q*(arm?-.75:.76)+(arm?-.28:.16);b.rotation.x=arm?1.18:-.19-Math.max(0,-q)*1.12}
 let dist=0;if(third)for(let t=.2;t<=4.2;t+=.2){if(blocked(x-t*sin(yaw),z+t*cos(yaw),.15))break;dist=t}
 if(dist<.6)runner.visible=false
 C.position.set(x-dist*sin(yaw),y+1.66+bob+dist*.32,z+dist*cos(yaw));C.rotation.set(pitch-(third?.24:0),-yaw,0,'YXZ')
-$('stats').innerHTML='<b>'+fmt(time)+'</b>　'+Math.round(meters)+' м<br>'+(next===9?'Финиш':'КП '+next+' / 8　·　код '+(30+next))+'<br><progress max="100" value="'+energy+'"></progress>'
+$('stats').innerHTML='<b>'+fmt(time)+'</b>　'+Math.round(meters)+' м<br>'+(next===points.length-1?'Финиш':'КП '+next+' / '+(points.length-2)+'　·　код '+(30+next))+'<br><progress max="100" value="'+energy+'"></progress>'
 let deg=(Math.round(yaw*180/PI)%360+360)%360
 $('bearing').innerHTML='<b style="display:inline-block;transform:rotate('+(-deg)+'deg)">↑</b>　'+deg+'°　'+['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][Math.round(deg/45)%8]
-$('note').textContent=notice>time?'✓ КП '+(29+next)+'　'+fmt(splits.at(-1)):''
-if(gps&&Math.floor(time*10)!==Math.floor((time-dt)*10))drawMap()
+if(wait<=0)$('note').textContent=notice>time?'✓ КП '+(29+next)+'　'+fmt(splits.at(-1)):''
+$('map').style.setProperty('--bob',3*sin(step)+'px');if(gps&&Math.floor(time*10)!==Math.floor((time-dt)*10))drawMap()
 }
 function frame(now){
 let dt=Math.min(.1,(now-last)/1000);last=now
