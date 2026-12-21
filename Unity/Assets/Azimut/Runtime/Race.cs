@@ -23,18 +23,41 @@ namespace Azimut {
     }
 
     public sealed class Course {
+        public static readonly string[] Presets={
+            "F06-0128A","F08-0173DA","F08-0632B","F10-0825DC","F12-3421DB","F12-0619C",
+            "S06-0155DA","S08-0901B","S08-0013DC","S10-0825DC","S10-1628A","S12-2531DB"
+        };
         public readonly bool Forest;
         public readonly int Size;
-        public readonly Point[] Controls;
+        public Point[] Controls {get;private set;}
         public readonly List<Obstacle> Obstacles=new List<Obstacle>();
         public readonly int[] Roads;
         public readonly int Seed;
-        public readonly bool Separate;
+        public bool Separate {get;private set;}
         public readonly int Style;
-        public readonly string[] Descriptions;
+        public string[] Descriptions {get;private set;}
         public string Layout {get{return new[]{"Исходная","Кольцо","Две петли","Зигзаг"}[Style];}}
         public int Count { get{return Controls.Length-2;} }
-        public string Code { get{return (Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"")+(Style==0?"":"ABC"[Style-1].ToString());} }
+        string originalMap,planCode;
+        public bool Custom {get{return planCode!=null;}}
+        public string Code {get{return planCode??BaseCode;}}
+        public string BaseCode { get{return originalMap??(Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"")+(Style==0?"":"ABC"[Style-1].ToString());} }
+        public Course Plan(Point[] points){
+            if(points==null||points.Length<3||points.Length>14)return null;
+            string full=BaseCode+"~";
+            bool shared=points[0].Distance(points[points.Length-1])==0;
+            for(int i=0;i<points.Length;i++){
+                var p=points[i];
+                if(p.X!=Math.Round(p.X)||p.Z!=Math.Round(p.Z)||Blocked(p,5))return null;
+                if(i!=points.Length-1||!shared)
+                    for(int j=0;j<i;j++)if(p.Distance(points[j])<20)return null;
+                full+=((int)p.X).ToString("0000")+((int)p.Z).ToString("0000");
+            }
+            var m=(Course)MemberwiseClone();
+            m.originalMap=BaseCode;m.planCode=full;m.Separate=!shared;
+            m.Controls=(Point[])points.Clone();m.Descriptions=new string[points.Length];
+            return m;
+        }
         public double Length { get{
             double length=0;
             for(int i=1;i<Controls.Length;i++)length+=Controls[i-1].Distance(Controls[i]);
@@ -42,6 +65,21 @@ namespace Azimut {
         }}
         public static Course Decode(string input){
             string code=(input??"").Trim().ToUpperInvariant();
+            int separator=code.IndexOf('~');
+            if(separator>=0){
+                int length=code.Length-separator-1;
+                if(separator>10||length<24||length>112||length%8!=0)return null;
+                var source=Decode(code.Substring(0,separator));
+                if(source==null)return null;
+                var points=new Point[length/8];
+                for(int i=0;i<points.Length;i++){
+                    int x,z,start=separator+1+i*8;
+                    if(!int.TryParse(code.Substring(start,4),out x)||!int.TryParse(code.Substring(start+4,4),out z))return null;
+                    points[i]=new Point(x,z);
+                }
+                var custom=source.Plan(points);
+                return custom!=null&&custom.Code==code?custom:null;
+            }
             string original=code;
             int style=code.Length>=9?"ABC".IndexOf(code[code.Length-1])+1:0;
             if(style>0)code=code.Substring(0,code.Length-1);

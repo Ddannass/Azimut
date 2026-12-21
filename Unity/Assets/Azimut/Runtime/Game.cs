@@ -49,7 +49,7 @@ namespace Azimut {
             gatePreview=true;
             weather=0;third=false;pitch=0;
             var target=race.Map.Controls[race.Map.Count+1];
-            var point=land.World(target);
+            var point=land.World(target);land.Meadow(point,seconds);
             eye.transform.SetPositionAndRotation(point+new Vector3(0,1.7f,-6),Quaternion.identity);
             running=false;
         }
@@ -73,6 +73,28 @@ namespace Azimut {
         internal void CheckLayout(int style){
             Load(new Course(style!=0,style==1?8:10,style==1?173:825,true,style==0?3:style));CheckMenu();
         }
+        bool catalog,catalogForest;
+        readonly string[] titles={"Первая просека","Луговое кольцо","Двойной след","Лесной зигзаг","Две долины","Северная чаща",
+            "Утренний квартал","Дворы","Сквозной проход","Парковые аллеи","Бульварное кольцо","Городские петли"};
+        internal void CheckCatalog(){catalog=true;catalogForest=true;running=false;}
+        void Catalog(){
+            GUILayout.Label("Готовые дистанции   /   12",text);
+            GUILayout.BeginHorizontal();
+            if(GUILayout.Button("Классика",button,GUILayout.Height(34)))catalogForest=true;
+            if(GUILayout.Button("Спринт",button,GUILayout.Height(34)))catalogForest=false;
+            GUILayout.EndHorizontal();
+            GUILayout.Label(catalogForest?"Лес   ·   6 маршрутов":"Город   ·   6 маршрутов",text);
+            int start=catalogForest?0:6;
+            for(int i=start;i<start+6;i++){
+                string code=Course.Presets[i];
+                string count=int.Parse(code.Substring(1,2))+" КП";
+                string end=code.Contains("D")?"отдельный финиш":"финиш на старте";
+                if(GUILayout.Button(titles[i]+"\n"+count+"   ·   "+end,button,GUILayout.Height(52))){
+                    catalog=false;Load(Course.Decode(code));
+                }
+            }
+            if(GUILayout.Button("Назад",button,GUILayout.Height(31)))catalog=false;
+        }
         internal void CheckMenu(){running=false;autoRun=false;Place();}
         internal void CheckRun(){
             Load(new Course(true,12,3421,true,2));CheckCamera(true);autoRun=true;
@@ -81,7 +103,7 @@ namespace Azimut {
         string entry="",warning="";
         void Load(bool forest){Load(new Course(forest,8,0,race!=null&&race.Map.Separate,race==null?1:race.Map.Style));}
         void Load(Course map){
-            warning="";entry=map.Code;pitch=0;expanded=false;
+            warning="";entry=map.BaseCode;pitch=0;expanded=false;
             if(land!=null)land.Dispose();
             race=new Race(map);
             land=new Landscape(race.Map,Lit);
@@ -134,6 +156,7 @@ namespace Azimut {
         }
         void Place(){
             var p=land.World(race.Position)+Vector3.up*(float)race.Lift;
+            land.Meadow(p,seconds);
             var rot=Quaternion.Euler(0,(float)race.Heading,0);
             athlete.gameObject.SetActive(third||!running);
             athlete.SetPositionAndRotation(p,rot);
@@ -234,7 +257,8 @@ namespace Azimut {
             GUI.DrawTexture(new Rect(center.x-s/2,center.y-s/2,s,s),land.Chart);
 
             GUI.matrix=prev;
-            Point[] list=race.Map.Controls;
+            if(editing)PlanClick(center,s);
+            Point[] list=editing?draft.ToArray():race.Map.Controls;
             if(race.Finished&&Event.current.type==EventType.Repaint){
                 var from=Paper(race.Track[0],center,s);
                 for(int k=1;k<race.Track.Count;k++){
@@ -244,10 +268,15 @@ namespace Azimut {
                 }
             }
             float r=s*.02f;
+            if(editing&&list.Length>0){
+                var start=Paper(list[0],center,s);
+                double angle=list.Length>1?list[0].Bearing(list[1]):0;
+                for(int j=0;j<3;j++)Line(start+Dir(angle+j*120)*r*1.6f,start+Dir(angle+(j+1)*120)*r*1.6f,Ink,2);
+            }
             for(int i=1;i<list.Length;i++){
                 var a=Paper(list[i-1],center,s);var b=Paper(list[i],center,s);var f=(b-a).normalized;
                 Line(a+f*r,b-f*r,Ink,2);
-                bool end=i==list.Length-1;
+                bool end=!editing&&i==list.Length-1;
                 for(int j=0;j<24;j++){
                     var u=Dir(j*15);var v=Dir((j+1)*15);
                     Line(b+u*r,b+v*r,Ink,2);
@@ -302,10 +331,12 @@ namespace Azimut {
                 GUI.Box(new Rect(22,12,400,554),"");
                 GUILayout.BeginArea(new Rect(42,22,360,534));
                 GUILayout.Label("АЗИМУТ  /  UNITY",title);
-                if(history)HistoryPanel();
+                if(editing)PlanPanel();
+                else if(catalog)Catalog();
+                else if(history)HistoryPanel();
                 else if(race.Finished){
                     GUILayout.Label("Финиш   "+Clock(race.Time)+"   "+(int)race.Distance+" м",text);
-                    GUILayout.Label(race.Map.Code+"   ·   "+(int)race.Map.Length+" м по прямой",text);
+                    GUILayout.Label((race.Map.Custom?"Своя · "+race.Map.Count+" КП":race.Map.Code)+"   ·   "+(int)race.Map.Length+" м по прямой",text);
                     GUILayout.Label(result,text);
                     GUILayout.Label("Бирюзовая линия — ваш путь",text);
                     double last=0,metres=0;
@@ -317,8 +348,14 @@ namespace Azimut {
                     if(GUILayout.Button("К выбору дистанции",button)){race=new Race(race.Map);Place();}
                 }else{
                     if(!paused){
+                        GUILayout.BeginHorizontal();
+                        if(GUILayout.Button("Готовые · 12",button,GUILayout.Height(35))){catalogForest=race.Map.Forest;catalog=true;}
                         if(GUILayout.Button(race.Map.Forest?"Классика · лес   ›":"Спринт · город   ›",button,GUILayout.Height(35)))Load(!race.Map.Forest);
+                        GUILayout.EndHorizontal();
                         var map=race.Map;
+                        if(map.Custom){
+                            if(GUILayout.Button("Вернуться к исходной карте",button))Load(Course.Decode(map.BaseCode));
+                        }else{
                         if(GUILayout.Button("Схема · "+map.Layout+"   ›",button))
                             Load(new Course(map.Forest,map.Count,map.Seed,map.Separate,(map.Style+1)%4));
                         GUILayout.BeginHorizontal();
@@ -334,7 +371,9 @@ namespace Azimut {
                             if(selected==null)warning="Пример кода   F12-3421";else Load(selected);
                         }
                         GUILayout.EndHorizontal();
-                        GUILayout.Label(warning!=""?warning:race.Map.Code+"   ·   "+(race.Map.Length/1000).ToString("0.00")+" км по прямой",text);
+                        }
+                        if(GUILayout.Button("Своя дистанция   ·   Редактор",button)){page=0;StartPlan();}
+                        GUILayout.Label(warning!=""?warning:(race.Map.Custom?"Своя · "+race.Map.Count+" КП":race.Map.Code)+"   ·   "+(race.Map.Length/1000).ToString("0.00")+" км по прямой",text);
                         if(GUILayout.Button("Бегун · "+names[runner]+"   ›",button,GUILayout.Height(32))){
                             runner=(runner+1)%names.Length;Dress();
                         }
@@ -346,14 +385,14 @@ namespace Azimut {
                         if(GUILayout.Button(third?"От третьего лица":"От первого лица",button))third=!third;
                     }
                     GUILayout.Label("WASD / стрелки — бег   ·   Shift — быстрее\nМышь — обзор   ·   R — автобег\nZ / X — вращать карту   ·   C — север\nM — увеличить   ·   V — камера\nПробел — прыжок   ·   E — отметка до 4 м\nP — пауза",text);
-                    if(GUILayout.Button(paused?"Продолжить":"На старт",button,GUILayout.Height(48))){
+                    if(GUILayout.Button(paused?"Продолжить":"На старт",button,GUILayout.Height(39))){
                         if(!paused){race.Paper=0;autoRun=false;expanded=false;pitch=0;noticeUntil=0;}
                         paused=false;running=true;Lock(true);Place();
                     }
                     if(paused&&GUILayout.Button("Прервать забег",button)){paused=running=false;race=new Race(race.Map);Place();}
                 }
                 GUILayout.EndArea();GUI.matrix=Matrix4x4.identity;
-                if(!history&&!paused&&Screen.width>420*scale+Screen.height*.6f)DrawChart();
+                if(editing||!catalog&&!history&&!paused&&Screen.width>420*scale+Screen.height*.6f)DrawChart();
                 return;
             }
             string clue=race.Map.Descriptions[race.Next];

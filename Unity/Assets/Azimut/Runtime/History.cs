@@ -11,7 +11,7 @@ namespace Azimut {
         void Archive(){
             try{
                 Directory.CreateDirectory(RunFolder);
-                string name=DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff")+"_"+race.Map.Code+".azrun";
+                string name=DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff")+"_"+race.Map.BaseCode+(race.Map.Custom?"-custom":"")+".azrun";
                 string file=Path.Combine(RunFolder,name);
                 using(var stream=File.Open(file+".tmp",FileMode.CreateNew,FileAccess.Write))
                     race.SaveRun(stream,weather,gps,runner);

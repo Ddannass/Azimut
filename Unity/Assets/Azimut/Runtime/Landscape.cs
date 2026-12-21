@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 
 namespace Azimut {
-    public sealed class Landscape {
+    public sealed partial class Landscape {
         readonly Course course;
         readonly Transform root;
         readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
@@ -170,16 +170,20 @@ namespace Azimut {
         Mesh Timber(){
             var vertices=new List<Vector3>();
             var faces=new List<int>();
+            var barkUV=new List<Vector2>();
             System.Action<Vector3,Vector3,float,float,int> stem=(a,b,r,t,n)=>{
                 int offset=vertices.Count;
                 var axis=(b-a).normalized;
                 var side=Vector3.Cross(axis,Vector3.forward).normalized;
                 var up=Vector3.Cross(axis,side);
-                for(int i=0;i<n;i++){
+                for(int i=0;i<=n;i++){
                     float angle=2*Mathf.PI*i/n;
                     var d=side*Mathf.Cos(angle)+up*Mathf.Sin(angle);
                     vertices.Add(a+r*d);vertices.Add(b+t*d);
-                    int j=offset+i*2,k=offset+(i+1)%n*2;
+                    barkUV.Add(new Vector2((float)i/n,0));
+                    barkUV.Add(new Vector2((float)i/n,(b-a).magnitude*5));
+                    if(i==n)break;
+                    int j=offset+i*2,k=j+2;
                     faces.AddRange(new[]{j,k,j+1,k,k+1,j+1});
                 }
             };
@@ -190,16 +194,18 @@ namespace Azimut {
                 var fork=Vector3.up*(.24f+.071f*i);
                 stem(fork,fork+d*.105f+Vector3.up*.126f,.007f,.001f,4);
             }
-            var m=Keep(new Mesh());m.SetVertices(vertices);m.SetTriangles(faces,0);m.RecalculateNormals();return m;
+            var m=Keep(new Mesh());m.SetVertices(vertices);m.SetUVs(0,barkUV);m.SetTriangles(faces,0);m.RecalculateNormals();return m;
         }
         void Populate(){
             var timber=Timber();
-            var bark=Paint(RGB(92,69,51));var pale=Paint(RGB(185,178,156));
+            var bark=Paint(RGB(159,119,84));var pale=Paint(RGB(217,215,200));
+            bark.mainTexture=BarkGrain(false);pale.mainTexture=BarkGrain(true);
+            var boulder=Boulder();
             var grass=FoliageMesh();var crown=FoliageMesh(true);
             var leaves=new Material[4];
             for(int i=0;i<4;i++){
                 var source=Resources.Load<Material>("Cutout");var mat=Keep(source?new Material(source):new Material(lit));leaves[i]=mat;
-                mat.mainTexture=Resources.Load<Texture2D>("Flora"+i);
+                mat.mainTexture=i==3?Shrub():Resources.Load<Texture2D>("Flora"+i);
                 mat.SetFloat("_Cull",0);mat.SetFloat("_AlphaClip",1);
                 mat.SetFloat("_Cutoff",.42f);mat.SetFloat("_Smoothness",0);
                 mat.SetOverrideTag("RenderType","TransparentCutout");
@@ -210,7 +216,7 @@ namespace Azimut {
                 var pos=World(new Point(b.X,b.Z));
                 float h=(float)b.H,w=(float)b.W,d=(float)b.D;
                 if(course.Forest){
-                    Stamp(ball,RGB(102,100,92),pos+Vector3.up*h*.32f,new Vector3(w,h*1.35f,d));continue;
+                    Stamp(boulder,Paint(RGB(109,108,97)),pos+Vector3.up*h*.32f,new Vector3(w,h*1.35f,d),(float)(b.X*17+b.Z)%360);continue;
                 }
                 Stamp(cube,walls[(int)(b.X+b.Z+b.H)%4],pos+Vector3.up*h/2,new Vector3(w,h,d));
                 Stamp(cube,RGB(65,72,77),pos+Vector3.up*h,new Vector3(w+.6f,.55f,d+.6f));

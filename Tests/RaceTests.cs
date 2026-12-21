@@ -35,6 +35,38 @@ class RaceTests {
         }
     }
     static void Main(){
+        foreach(bool forest in new[]{true,false}){
+            var original=Course.Decode(forest?"F08-0173DA":"S10-0825DC");
+            var list=original.Controls;
+            Check(original.Plan(new[]{list[0],list[0],list[0]})==null,"Duplicate custom point");
+            Check(original.Plan(new[]{list[0],new Point(0,0),list[0]})==null,"Invalid custom point");
+            foreach(bool separateEnd in new[]{true,false}){
+                var plan=original.Plan(new[]{list[0],list[1],list[2],separateEnd?list[3]:list[0]});
+                Check(plan!=null&&plan.Custom&&plan.Separate==separateEnd&&plan.Count==2,"Custom finish");
+                var run=new Race(Course.Decode(plan.Code));
+                for(int k=1;k<=3;k++){RunLeg(run);run.Punch();}
+                Check(run.Finished,"Custom race");
+                using(var stream=new System.IO.MemoryStream()){
+                    int w,who;bool gps;
+                    run.SaveRun(stream,1,false,0);stream.Position=0;
+                    var stored=Race.ReadRun(stream,out w,out gps,out who);
+                    Check(stored.Map.Code==plan.Code&&stored.Finished,"Custom review");
+                }
+            }
+        }
+        Console.WriteLine("4 custom courses and replays: PASS");
+        var codes=new HashSet<string>();
+        foreach(string code in Course.Presets){
+            Check(codes.Add(code),"Duplicate preset");
+            var run=new Race(Course.Decode(code));
+            for(int leg=1;leg<run.Map.Controls.Length;leg++){
+                RunLeg(run);
+                Check(run.InRange,"Preset out of reach");
+                run.Punch();
+            }
+            Check(run.Finished,"Preset finish");
+            Console.WriteLine("{0} PASS {1:F0} m",code,run.Map.Length);
+        }
         foreach(int fps in new[]{5,15,30,60,120}){
             Race jump=new Race(new Course(false));
             Check(jump.Jump()&&!jump.Jump(),"Double jump");
