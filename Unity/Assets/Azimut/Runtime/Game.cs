@@ -147,33 +147,48 @@ namespace Azimut {
             Shirt(width,kit,accent,pattern);
             var tights=new Color(.067f,.11f,.17f);
             Body(PrimitiveType.Cylinder,new Vector3(0,1.586f,0),new Vector3(.135f,.068f,.135f),skin);
-            Body(PrimitiveType.Sphere,new Vector3(0,1.692f,-.072f),new Vector3(.228f,.235f,.167f),hair);
-            Body(PrimitiveType.Sphere,new Vector3(0,.96f,0),new Vector3(.39f,.245f,.278f),new Color(.06f,.11f,.17f));
-            Body(PrimitiveType.Sphere,new Vector3(0,1.7f,0),new Vector3(.26f,.32f,.27f),skin);
-            Body(PrimitiveType.Sphere,new Vector3(0,1.77f,-.025f),new Vector3(.28f,.22f,.28f),hair);
-            Body(PrimitiveType.Sphere,new Vector3(0,1.745f,0),new Vector3(.293f,.065f,.303f),kit);
-            if(cut!=1)Body(PrimitiveType.Sphere,new Vector3(0,cut==0?1.64f:1.82f,-.17f),new Vector3(.12f,cut==0?.32f:.14f,.145f),hair);
+            Body(PrimitiveType.Sphere,new Vector3(0,.94f,0),new Vector3(.375f,.224f,.268f),tights);
+            Body(PrimitiveType.Sphere,new Vector3(0,1.69f,.009f),new Vector3(.217f,.271f,.218f),skin);
+            Hairstyle(cut,hair,kit,accent);
             for(int i=0;i<2;i++){
                 float sign=i==0?-1:1;
-                legs[i]=Limb(new Vector3(sign*.105f,.94f,0),.44f,.166f,tights);
-                arms[i]=Limb(new Vector3(sign*.222f,1.49f,0),.31f,.117f,skin);
+                legs[i]=Limb(new Vector3(sign*.105f,.94f,0),.44f,.185f,tights);
+                arms[i]=Limb(new Vector3(sign*(width*.5f+.009f),1.49f,0),.31f,.117f,skin);
                 var knee=new Vector3(sign*.105f,.50f,0);
-                knees[i]=Limb(knee,.426f,.128f,tights);
+                knees[i]=Limb(knee,.426f,.121f,tights);
                 knees[i].SetParent(legs[i],true);
-                var elbow=new Vector3(sign*.222f,1.18f,0);
+                var elbow=new Vector3(sign*(width*.5f+.009f),1.18f,0);
                 elbows[i]=Limb(elbow,.282f,.102f,skin);
                 elbows[i].SetParent(arms[i],true);
                 Body(PrimitiveType.Sphere,elbow-Vector3.up*.326f,new Vector3(.092f,.148f,.108f),skin).SetParent(elbows[i],true);
-                var shoe=Body(PrimitiveType.Sphere,new Vector3(sign*.105f,.068f,.048f),new Vector3(.177f,.135f,.32f),cloth[look[runner,7]]);
-                shoe.SetParent(knees[i],true);
-                Body(PrimitiveType.Sphere,new Vector3(sign*.105f,.034f,.062f),new Vector3(.171f,.062f,.328f),Color.white).SetParent(knees[i],true);
-                Body(PrimitiveType.Cylinder,knee-Vector3.up*.348f,new Vector3(.113f,.059f,.123f),accent).SetParent(knees[i],true);
+                var ankle=knee-Vector3.up*.414f;
+                Color shoe=cloth[look[runner,7]];
+                Body(PrimitiveType.Sphere,ankle+Vector3.forward*.052f,new Vector3(.121f,.101f,.274f),shoe).SetParent(knees[i],true);
+                Body(PrimitiveType.Sphere,ankle+new Vector3(0,-.041f,.058f),new Vector3(.131f,.052f,.284f),Color.white).SetParent(knees[i],true);
+                Body(PrimitiveType.Sphere,ankle+new Vector3(0,-.059f,.058f),new Vector3(.128f,.03f,.28f),tights).SetParent(knees[i],true);
+                Body(PrimitiveType.Sphere,ankle+new Vector3(0,.012f,-.024f),new Vector3(.12f,.122f,.138f),shoe).SetParent(knees[i],true);
+                for(int l=0;l<4;l++)Body(PrimitiveType.Cube,ankle+new Vector3(0,.049f,.035f+l*.015f),new Vector3(.065f,.007f,.007f),Color.white).SetParent(knees[i],true);
+                var sock=Garment("Gaiter",knee,cloth[4],new Vector3(.045f,-.399f,.05f),new Vector3(.052f,-.287f,.056f),new Vector3(.068f,-.16f,.076f),new Vector3(.066f,-.115f,.071f));
+                sock.SetParent(knees[i],true);
+                for(int j=0;j<2;j++)Body(PrimitiveType.Cylinder,knee-Vector3.up*(.12f+.031f*j),new Vector3(.14f,j==0?.011f:.004f,.154f),j==0?kit:accent).SetParent(knees[i],true);
+                if(i==0){
+                    var wrist=elbow-Vector3.up*.25f;
+                    Body(PrimitiveType.Cylinder,wrist,new Vector3(.093f,.019f,.098f),tights).SetParent(elbows[i],true);
+                    Body(PrimitiveType.Cube,wrist-Vector3.right*.045f,new Vector3(.022f,.051f,.048f),accent).SetParent(elbows[i],true);
+                }
                 Body(PrimitiveType.Sphere,knee,new Vector3(.13f,.138f,.14f),tights).SetParent(knees[i],true);
                 Body(PrimitiveType.Sphere,elbow,new Vector3(.097f,.1f,.103f),skin).SetParent(elbows[i],true);
-                Body(PrimitiveType.Sphere,new Vector3(sign*.124f,1.69f,0),new Vector3(.048f,.07f,.04f),skin);
+                Body(PrimitiveType.Sphere,new Vector3(sign*.104f,1.69f,0),new Vector3(.048f,.07f,.04f),skin);
 
-                var sleeve=Body(PrimitiveType.Capsule,new Vector3(sign*.222f,1.39f,0),new Vector3(.152f,.136f,.15f),pattern==2?accent:kit);
+                var sleeve=Body(PrimitiveType.Capsule,new Vector3(sign*(width*.5f+.009f),1.39f,0),new Vector3(.152f,.136f,.15f),pattern==2?accent:kit);
                 sleeve.SetParent(arms[i],true);
+                Body(PrimitiveType.Cylinder,elbow+Vector3.up*.106f,new Vector3(.146f,.014f,.15f),pattern==2?kit:accent).SetParent(arms[i],true);
+            }
+            upper=new GameObject("Spine").transform;
+            upper.SetParent(athlete,false);upper.localPosition=Vector3.up*.96f;
+            for(int n=athlete.childCount-1;n>=0;n--){
+                var part=athlete.GetChild(n);
+                if(part!=upper&&(part.localPosition.y>1.03f||part.name=="Jersey"))part.SetParent(upper,true);
             }
             Place();
         }
@@ -184,6 +199,30 @@ namespace Azimut {
             Destroy(obj.GetComponent<Collider>());
             return obj.transform;
         }
+        void Pose(float phase,float stride){
+            athlete.position+=Vector3.up*(stride*(.032f*Mathf.Cos(2*phase)-.012f));
+            float swing=Mathf.Sin(phase)*stride;
+            upper.localRotation=Quaternion.Euler(2+10*stride,8*swing,2.2f*swing);
+            if(tail)tail.localRotation=Quaternion.Euler(stride*(24+13*Mathf.Sin(2*phase)),0,swing*17);
+            float lift=(float)race.Lift;
+            for(int i=0;i<2;i++){
+                float sign=i==0?-1:1;
+                float kick=Mathf.Max(0,Mathf.Cos(phase-.65f))*stride;
+                legs[i].localRotation=Quaternion.Euler(32*swing-13*stride+lift*(i==0?-49:18),0,-sign*2*stride);
+                knees[i].localRotation=Quaternion.Euler(5+11*stride+71*kick+lift*35,0,0);
+                arms[i].localRotation=Quaternion.Euler(6+22*stride-35*swing,sign*10,sign*6);
+                elbows[i].localRotation=Quaternion.Euler(-19-69*stride+9*swing,sign*11,0);
+                phase+=Mathf.PI;swing=-swing;
+            }
+        }
+        internal void CheckStride(){
+            gatePreview=true;running=false;wardrobe=false;runner=0;
+            Dress();
+            var pos=athlete.position;
+            Pose(.89f,1);
+            eye.transform.position=pos+athlete.rotation*new Vector3(-2.04f,1.1f,-1.34f);
+            eye.transform.LookAt(pos+Vector3.up*.94f);
+        }
         void Place(){
             var p=land.World(race.Position)+Vector3.up*(float)race.Lift;
             land.Meadow(p,seconds);
@@ -192,17 +231,7 @@ namespace Azimut {
             athlete.SetPositionAndRotation(p,rot);
             float phase=(float)race.Distance*1.74f;
             float stride=running?runBlend:0;
-            athlete.position+=Vector3.up*(stride*.036f*Mathf.Cos(2*phase));
-            for(int i=0;i<2;i++){
-                float lift=(float)race.Lift;
-                float swing=Mathf.Sin(phase)*stride;
-                float kick=Mathf.Max(0,Mathf.Cos(phase-.65f))*stride;
-                legs[i].localRotation=Quaternion.Euler(32*swing-13*stride+lift*(i==0?-49:18),0,0);
-                knees[i].localRotation=Quaternion.Euler(5+11*stride+71*kick+lift*35,0,0);
-                arms[i].localRotation=Quaternion.Euler(5+34*stride-36*swing,0,0);
-                elbows[i].localRotation=Quaternion.Euler(-14-68*stride,0,0);
-                phase+=Mathf.PI;
-            }
+            Pose(phase,stride);
             if(wardrobe){
                 var view=rot*Quaternion.Euler(0,24,0);
                 eye.transform.SetPositionAndRotation(p+Vector3.up*1.14f-view*Vector3.forward*1.76f- view*Vector3.right*.68f,view*Quaternion.Euler(6,0,0));return;

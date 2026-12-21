@@ -34,7 +34,8 @@ namespace Azimut {
             pairEnabled=false;
             try{
                 link=new PairLink(host,race.Map.Code+"-"+weather+season+lightMode+"-"+gps+"-"+roomNumber,race.Map.Size);
-                peer=Instantiate(athlete);peer.GetChild(0).GetComponent<Renderer>().sharedMaterial=land.Paint(cloth[7]);
+                peer=Instantiate(athlete);var shirt=peer.Find("Spine/Jersey");
+                shirt.GetComponent<Renderer>().sharedMaterial=land.RacePrint(shirt.GetComponent<MeshFilter>().sharedMesh,cloth[7],cloth[5],1,21,11);
                 peer.gameObject.SetActive(false);sendAt=0;receivedAt=-100;
             }catch(Exception){Disconnect();peerNotice="Сеть недоступна";}
         }

@@ -10,7 +10,7 @@ namespace Azimut {
         readonly string[] fieldNames={"Даша","Роман","Алина","Олег","Юля","Павел","Мила","Игорь","Саша","Яна"};
         sealed class Opponent {
             public Rival run;
-            public Transform body;
+            public Transform body,spine;
             public readonly Transform[] joints=new Transform[8];
         }
         Opponent[] field=new Opponent[0];
@@ -28,15 +28,17 @@ namespace Azimut {
                 var bot=new Opponent();
                 bot.run=new Rival(line,i,level,mass);
                 bot.body=Instantiate(athlete);
-                bot.body.GetChild(0).GetComponent<Renderer>().sharedMaterial=land.Paint(cloth[(i+1)%cloth.Length]);
+                bot.spine=bot.body.Find("Spine");
+                var shirt=bot.spine.Find("Jersey");
+                shirt.GetComponent<Renderer>().sharedMaterial=land.RacePrint(shirt.GetComponent<MeshFilter>().sharedMesh,cloth[(i+1)%8],cloth[(i+3)%8],1+i%2,11+i,i+1);
                 var hairMat=land.Paint(tonesHair[i%4]);
-                bot.body.GetChild(0).localScale*=1f+.027f*(i%3);
+                shirt.localScale*=1f+.027f*(i%3);
                 foreach(var visual in bot.body.GetComponentsInChildren<Renderer>(true)){
                     if(visual.sharedMaterial==land.Paint(tonesHair[look[runner,4]]))visual.sharedMaterial=hairMat;
                 }
                 for(int j=0;j<2;j++){
                     bot.joints[j]=bot.body.GetChild(legs[j].GetSiblingIndex());
-                    bot.joints[2+j]=bot.body.GetChild(arms[j].GetSiblingIndex());
+                    bot.joints[2+j]=bot.spine.GetChild(arms[j].GetSiblingIndex());
                     bot.joints[4+j]=bot.joints[j].GetChild(knees[j].GetSiblingIndex());
                     bot.joints[6+j]=bot.joints[2+j].GetChild(elbows[j].GetSiblingIndex());
                 }
@@ -59,6 +61,7 @@ namespace Azimut {
                 var side=new Point(p.X+offset.x,p.Z+offset.z);
                 if(!race.Map.Blocked(side,.45))p=side;
                 b.body.SetPositionAndRotation(land.World(p),rotation);
+                b.spine.localRotation=Quaternion.Euler(r.Elapsed>0?10:2,8*Mathf.Sin((float)r.Distance*1.98f+i),0);
                 for(int j=0;j<2;j++){
                     float a=(float)r.Distance*1.98f+i+j*Mathf.PI;
                     float swing=Mathf.Sin(a);
