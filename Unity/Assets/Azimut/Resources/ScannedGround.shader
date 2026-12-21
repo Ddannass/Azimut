@@ -1,0 +1,68 @@
+Shader "Azimut/ScannedGround" {
+ Properties {
+  [MainTexture] _BaseMap("Terrain",2D)="white"{}
+  [MainColor] _BaseColor("Tint",Color)=(1,1,1,1)
+  _Smoothness("Rain",Float)=0
+  _Size("Width",Float)=1200
+  _Stone("Stone",Float)=0
+  _Duff("Forest",2D)="white"{}
+  _Dust("Track",2D)="white"{}
+  _Grass("Clearing",2D)="white"{}
+  _DuffN("Forest normal",2D)="bump"{}
+  _DustN("Track normal",2D)="bump"{}
+  _GrassN("Clearing normal",2D)="bump"{}
+ }
+ SubShader {
+ Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+ Pass {
+ Tags {"LightMode"="UniversalForward"}
+ HLSLPROGRAM
+ #pragma target 3.5
+ #pragma vertex LitPassVertex
+ #pragma fragment LitPassFragment
+ #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+ #pragma multi_compile_fragment _ _SHADOWS_SOFT
+ #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+ #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+ #pragma multi_compile_fog
+ #define _NORMALMAP 1
+ #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+ sampler2D _Duff,_Dust,_Grass,_DuffN,_DustN,_GrassN;
+ float _Size,_Stone,_Season;
+ void ScanSurface(float2 uv,out SurfaceData s){
+     s=(SurfaceData)0;
+     s.alpha=1;s.occlusion=1;s.smoothness=.09+_Smoothness*.7;
+     if(_Stone>.5){
+         s.albedo=tex2D(_Duff,uv).rgb*_BaseColor.rgb;
+         s.normalTS=normalize(tex2D(_DuffN,uv).xyz*2-1);
+         return;
+     }
+     half4 terrain=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv);
+     float2 p=uv*_Size;
+     float2 a=p/3.6,b=mul(float2x2(.8,.6,-.6,.8),p)/3.1,c=p/4.2;
+     half3 floorTex=tex2D(_Duff,a).rgb;
+     half3 road=tex2D(_Dust,b).rgb;
+     half3 grass=tex2D(_Grass,c).rgb;
+     half boundary=terrain.a+(floorTex.g-.35)*.19;
+     half path=smoothstep(.57,.84,boundary);
+     half meadow=1-smoothstep(.13,.41,boundary);
+     half3 weights=half3(1-path-meadow,path,meadow);
+     half3 detail=floorTex*weights.x+road*weights.y+grass*weights.z;
+     half3 rn=tex2D(_DustN,b).rgb*2-1;
+     rn.xy=mul(float2x2(.8,-.6,.6,.8),rn.xy);
+     half3 normal=(tex2D(_DuffN,a).rgb*2-1)*weights.x+rn*path+(tex2D(_GrassN,c).rgb*2-1)*meadow;
+     half3 tint=lerp(terrain.rgb,.5,.38);
+     half3 surface=detail*tint*lerp(1.48,2.0,path);
+     if(_Season!=1)surface*=lerp(half3(.81,1,.91),half3(1,1,1),path);
+     if(_Season==2)surface=terrain.rgb*(.82+.37*detail);
+     s.albedo=lerp(terrain.rgb,surface,.84)*_BaseColor.rgb;
+     s.normalTS=normalize(normal);
+ }
+ #define InitializeStandardLitSurfaceData ScanSurface
+ #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+ ENDHLSL
+ }
+ UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+ UsePass "Universal Render Pipeline/Lit/DepthOnly"
+ }
+}

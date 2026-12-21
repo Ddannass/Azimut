@@ -88,7 +88,7 @@ namespace Azimut {
                 if(t<=0)continue;
                 int k=j*pixels+i;
                 Color c=soil[k];
-                c*=1-.36f*t*t;c.a=1;soil[k]=c;
+                float alpha=c.a;c*=1-.36f*t*t;c.a=alpha;soil[k]=c;
             }
         }
         void Ground(){
@@ -104,7 +104,7 @@ namespace Azimut {
                 tris[t++]=k+1;tris[t++]=k+n+1;tris[t++]=k+n+2;
             }
             var terrain=Keep(new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32});
-            terrain.vertices=verts;terrain.triangles=tris;terrain.uv=uv;terrain.RecalculateNormals();
+            terrain.vertices=verts;terrain.triangles=tris;terrain.uv=uv;terrain.RecalculateNormals();terrain.RecalculateTangents();
             var ground=Keep(new Texture2D(pixels,pixels,TextureFormat.RGBA32,true));
             Chart=Keep(new Texture2D(pixels,pixels,TextureFormat.RGBA32,true));
             var map=new Color32[pixels*pixels];soil=new Color32[map.Length];
@@ -153,7 +153,9 @@ namespace Azimut {
                     }
                     c*=path?.89f+.22f*grit:.80f+.40f*grit;
                 }
-                soil[k]=c*(.59f+.52f*patches+.27f*(float)random.NextDouble());
+                c*=.59f+.52f*patches+.27f*(float)random.NextDouble();
+                c.a=course.Forest?(path?1:cover==0?0:.5f):1;
+                soil[k]=c;
             }
             foreach(var b in course.Obstacles){
                 if(course.Imported)break;
@@ -167,12 +169,30 @@ namespace Azimut {
             if(course.Imported)ImageConversion.LoadImage(Chart,course.Picture);
             else {Chart.SetPixels32(map);Chart.Apply();}
             soilTexture=ground;
+            if(course.Forest){
+                floorMaterial=ScanMaterial(false);
+                floorMaterial.mainTexture=ground;
+                AddMesh(terrain,floorMaterial);return;
+            }
             var floor=Keep(new Material(lit));floor.mainTexture=ground;floor.SetFloat("_Smoothness",0);floor.SetTexture("_DetailAlbedoMap",Resources.Load<Texture2D>("Earth"));
             floor.SetTextureScale("_DetailAlbedoMap",Vector2.one*(course.Size/7f));
             floor.EnableKeyword("_DETAIL_MULX2");
             floorMaterial=floor;AddMesh(terrain,floor);
         }
 
+        Material ScanMaterial(bool stone){
+            var mat=Keep(new Material(Resources.Load<Shader>("ScannedGround")));
+            mat.SetFloat("_Size",course.Size);
+            mat.SetFloat("_Stone",stone?1:0);
+            string[] names={"_Duff","_Dust","_Grass"};
+            string[] ids={stone?"boulder_01":"forest_floor","forest_ground_04","grass_path_2"};
+            for(int i=0;i<(stone?1:3);i++){
+                string suffix=stone?"_1k":"";
+                mat.SetTexture(names[i],Resources.Load<Texture2D>(ids[i]+"_diff"+suffix));
+                mat.SetTexture(names[i]+"N",Resources.Load<Texture2D>(ids[i]+"_nor_gl"+suffix));
+            }
+            return mat;
+        }
         Mesh FoliageMesh(bool tree=false){
             var m=Keep(new Mesh());
             var verts=new List<Vector3>();var uv=new List<Vector2>();var triangles=new List<int>();
@@ -278,7 +298,13 @@ namespace Azimut {
             var timber=Timber();
             var bark=Paint(RGB(159,119,84));var pale=Paint(RGB(217,215,200));
             bark.mainTexture=BarkGrain(false);pale.mainTexture=BarkGrain(true);
-            var boulder=Boulder();
+            Mesh boulder=null,nearRock=null;Material rock=null;
+            if(course.Forest&&!course.Imported){
+                var scan=Resources.Load<GameObject>("BoulderScan");
+                boulder=scan.GetComponentInChildren<MeshFilter>().sharedMesh;
+                rock=ScanMaterial(true);
+                nearRock=Resources.Load<GameObject>("BoulderNear").GetComponentInChildren<MeshFilter>().sharedMesh;
+            }
             var grass=FoliageMesh();var crown=FoliageMesh(true);
             var firs=new[]{Conifer(0),Conifer(1),Conifer(2),Conifer(3)};
             var leaves=foliage;
@@ -298,7 +324,23 @@ namespace Azimut {
                     Stamp(cube,RGB(165,153,139),pos+Vector3.up*h*.5f,new Vector3(w,h,d));continue;
                 }
                 if(course.Forest){
-                    Stamp(boulder,Paint(RGB(109,108,97)),pos+Vector3.up*h*.32f,new Vector3(w,h*1.35f,d),(float)(b.X*17+b.Z)%360);continue;
+                    RootShadow(new Point(b.X,b.Z),w*.92f);
+                    var stone=new GameObject("Boulder");
+                    stone.transform.SetParent(root,false);
+                    stone.transform.SetPositionAndRotation(pos+Vector3.up*h*.33f,Quaternion.Euler(0,(float)(b.X*17+b.Z)%360,0));
+                    stone.transform.localScale=new Vector3(w,h*1.24f,d);
+                    var group=stone.AddComponent<LODGroup>();
+                    var levels=new LOD[2];
+                    for(int level=0;level<2;level++){
+                        var child=new GameObject(level==0?"Scan":"Distant");
+                        child.transform.SetParent(stone.transform,false);
+                        child.AddComponent<MeshFilter>().sharedMesh=level==0?nearRock:boulder;
+                        var renderer=child.AddComponent<MeshRenderer>();
+                        renderer.sharedMaterial=level==0?rock:Paint(RGB(123,112,98));
+                        levels[level]=new LOD(level==0?.14f:0f,new Renderer[]{renderer});
+                    }
+                    group.SetLODs(levels);group.RecalculateBounds();
+                    continue;
                 }
                 Stamp(cube,walls[(int)(b.X+b.Z+b.H)%4],pos+Vector3.up*h/2,new Vector3(w,h,d));
                 Stamp(cube,RGB(65,72,77),pos+Vector3.up*h,new Vector3(w+.6f,.55f,d+.6f));

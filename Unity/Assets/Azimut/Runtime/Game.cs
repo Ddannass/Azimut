@@ -54,6 +54,14 @@ namespace Azimut {
         int runner;
         readonly string[] names={"Алина","Марк","Вера","Илья"};
         bool gatePreview;
+        internal void CheckBoulder(){
+            var b=race.Map.Obstacles[0];
+            var point=land.World(new Point(b.X,b.Z));
+            var pos=land.World(new Point(b.X-4,b.Z-3));
+            land.Meadow(pos,seconds);
+            eye.transform.position=pos+Vector3.up*1.7f;
+            eye.transform.LookAt(point+Vector3.up*(float)b.H*.38f);
+        }
         internal void CheckTrack(){
             gatePreview=true;running=false;season=lightMode=weather=0;
             Load(new Course(true,8,173,true,1));
