@@ -1,0 +1,213 @@
+﻿using UnityEngine;
+using System;
+
+namespace Azimut {
+    public sealed class Game : MonoBehaviour {
+        public Shader Lit;
+        Race race;
+        Landscape land;
+        Camera eye;
+        Transform athlete;
+        readonly Transform[] legs=new Transform[2],arms=new Transform[2];
+        bool running,paused,third,gps,expanded,autoRun;
+        float pitch,noticeUntil;
+        string notice="";
+        GUIStyle text,title,button;
+        static readonly Color Ink=new Color(.64f,.03f,.42f);
+        void Start(){
+            Application.targetFrameRate=60;
+            eye=Camera.main;
+            eye.nearClipPlane=.07f;eye.farClipPlane=350;
+            eye.backgroundColor=new Color(.64f,.8f,.9f);
+            eye.clearFlags=CameraClearFlags.SolidColor;
+            RenderSettings.fog=true;
+            RenderSettings.fogMode=FogMode.Linear;
+            RenderSettings.fogStartDistance=60;RenderSettings.fogEndDistance=325;
+            RenderSettings.fogColor=eye.backgroundColor;
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight=new Color(.65f,.7f,.77f);
+            Load(true);
+        }
+        void Load(bool forest){
+            if(land!=null)land.Dispose();
+            if(athlete)Destroy(athlete.gameObject);
+            race=new Race(new Course(forest));
+            land=new Landscape(race.Map,Lit);
+            athlete=new GameObject("Runner").transform;
+            Body(PrimitiveType.Capsule,new Vector3(0,1.22f,0),new Vector3(.43f,.39f,.35f),new Color(.98f,.15f,.03f));
+            Body(PrimitiveType.Sphere,new Vector3(0,1.72f,0),Vector3.one*.29f,new Color(.8f,.48f,.27f));
+            for(int i=0;i<2;i++){
+                float sign=i==0?-1:1;
+                legs[i]=Limb(new Vector3(sign*.105f,.94f,0),.9f,.17f);
+                arms[i]=Limb(new Vector3(sign*.265f,1.49f,0),.62f,.12f);
+            }
+            Place();
+        }
+        Transform Body(PrimitiveType type,Vector3 position,Vector3 scale,Color color){
+            var obj=GameObject.CreatePrimitive(type);
+            obj.transform.SetParent(athlete,false);obj.transform.localPosition=position;
+            obj.transform.localScale=scale;obj.GetComponent<Renderer>().sharedMaterial=land.Paint(color);
+            Destroy(obj.GetComponent<Collider>());
+            return obj.transform;
+        }
+        Transform Limb(Vector3 pivot,float length,float width){
+            var joint=new GameObject("Joint").transform;
+            joint.SetParent(athlete,false);joint.localPosition=pivot;
+            var part=Body(PrimitiveType.Capsule,pivot-Vector3.up*length/2,new Vector3(width,length/2,width),new Color(.06f,.11f,.17f));
+            part.SetParent(joint,true);return joint;
+        }
+        void Place(){
+            var p=land.World(race.Position);
+            var rot=Quaternion.Euler(0,(float)race.Heading,0);
+            athlete.gameObject.SetActive(third||!running);
+            athlete.SetPositionAndRotation(p,rot);
+            float swing=running?Mathf.Sin((float)race.Distance*2.35f)*34:0;
+            for(int i=0;i<2;i++){
+                legs[i].localRotation=Quaternion.Euler(swing,0,0);
+                arms[i].localRotation=Quaternion.Euler(-swing-15,0,0);swing=-swing;
+            }
+            bool chase=third||!running;
+            float back=0;
+            if(chase)for(float t=.25f;t<=4;t+=.25f){
+                var pos=p-rot*Vector3.forward*t;
+                if(race.Map.Blocked(new Point(pos.x,pos.z),.2))break;
+                back=t;
+            }
+            eye.transform.SetPositionAndRotation(p+Vector3.up*(1.68f+.29f*back)-rot*Vector3.forward*back,
+                Quaternion.Euler(pitch+back*3,(float)race.Heading,0));
+        }
+        static int Held(KeyCode a,KeyCode b){return Input.GetKey(a)||Input.GetKey(b)?1:0;}
+        void Lock(bool active){
+            Cursor.lockState=active?CursorLockMode.Locked:CursorLockMode.None;
+            Cursor.visible=!active;
+        }
+        void OnApplicationFocus(bool focus){if(!focus&&running){paused=true;Lock(false);}}
+        void Update(){
+            if(!running)return;
+            if(Input.GetKeyDown(KeyCode.P)||Input.GetKeyDown(KeyCode.Escape)){
+                paused=!paused;Lock(!paused);
+            }
+            if(paused)return;
+            float dt=Time.deltaTime;
+            if(Input.GetKeyDown(KeyCode.V))third=!third;
+            if(Input.GetKeyDown(KeyCode.M))expanded=!expanded;
+            if(Input.GetKeyDown(KeyCode.R))autoRun=!autoRun;
+            if(Input.GetKeyDown(KeyCode.C))race.Paper=0;
+            race.Paper=Race.Wrap(race.Paper+dt*117*((Input.GetKey(KeyCode.X)?1:0)-(Input.GetKey(KeyCode.Z)?1:0)));
+            race.Heading=Race.Wrap(race.Heading+Input.GetAxisRaw("Mouse X")*2.6f+
+                dt*110*((Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0)));
+            pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.3f,-58,58);
+            int reverse=Held(KeyCode.S,KeyCode.DownArrow);
+            if(reverse!=0)autoRun=false;
+            race.Step(dt,(autoRun?1:Held(KeyCode.W,KeyCode.UpArrow))-reverse,
+                (Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),Held(KeyCode.LeftShift,KeyCode.RightShift)!=0);
+            if(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.E)){
+                int code=race.Next+30;
+                PunchResult result=race.Punch();
+                notice=result==PunchResult.Recorded?"КП "+code+" отмечен":result==PunchResult.Wrong?"Другой пункт":"Подойдите на 4 м";
+                noticeUntil=Time.time+2;
+                if(race.Finished){running=false;Lock(false);}
+            }
+            Place();
+        }
+        static void Line(Vector2 a,Vector2 b,Color color,float width){
+            var matrix=GUI.matrix;var old=GUI.color;
+            var d=b-a;GUI.color=color;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,a);
+            GUI.DrawTexture(new Rect(a.x,a.y-width/2,d.magnitude,width),Texture2D.whiteTexture);
+            GUI.matrix=matrix;GUI.color=old;
+        }
+        static Vector2 Dir(double angle){
+            float a=(float)angle*Mathf.Deg2Rad;return new Vector2(Mathf.Sin(a),-Mathf.Cos(a));
+        }
+        void Arrow(Vector2 a,double heading,Color color,float size){
+            Vector2 v=Dir(heading),b=a+v*size;
+            Line(a-v*size,b,color,3);
+            Line(b,b-Dir(heading+26)*size*.55f,color,3);
+            Line(b,b-Dir(heading-26)*size*.55f,color,3);
+        }
+        Vector2 Paper(Point p,Vector2 center,float size){
+            var d=new Vector3((float)(p.X/race.Map.Size-.5), (float)(.5-p.Z/race.Map.Size),0);
+            return center+(Vector2)(Quaternion.Euler(0,0,(float)race.Paper)*d)*size;
+        }
+        void DrawChart(){
+            float span=expanded?Mathf.Min(Screen.width*.92f,Screen.height*.8f):Mathf.Min(Screen.width*.37f,Screen.height*.56f);
+            var center=expanded?new Vector2(Screen.width/2f,Screen.height*.55f):new Vector2(Screen.width-span/2-18,Screen.height-span/2-18);
+            var axis=Dir(race.Paper);
+            float s=span/(Mathf.Abs(axis.x)+Mathf.Abs(axis.y));
+            var prev=GUI.matrix;
+            GUIUtility.RotateAroundPivot((float)race.Paper,center);
+            GUI.DrawTexture(new Rect(center.x-s/2,center.y-s/2,s,s),land.Chart);
+            for(int j=0;j<5;j++)Arrow(center+new Vector2(s*(j*.2f-.47f),-s*.45f),0,new Color(0,.35f,.7f),s*.03f);
+            GUI.matrix=prev;
+            Point[] list=race.Map.Controls;
+            float r=s*.02f;
+            for(int i=1;i<list.Length;i++){
+                var a=Paper(list[i-1],center,s);var b=Paper(list[i],center,s);var f=(b-a).normalized;
+                Line(a+f*r,b-f*r,Ink,2);
+                bool end=i==list.Length-1;
+                for(int j=0;j<24;j++){
+                    var u=Dir(j*15);var v=Dir((j+1)*15);
+                    Line(b+u*r,b+v*r,Ink,2);
+                    if(end)Line(b+u*r*.65f,b+v*r*.65f,Ink,1.5f);
+                }
+                if(end){
+                    double angle=list[0].Bearing(list[1])+race.Paper;
+                    for(int j=0;j<3;j++)Line(b+Dir(angle+j*120)*r*2.4f,b+Dir(angle+(j+1)*120)*r*2.4f,Ink,2);
+                }else{
+                    var old=text.normal.textColor;text.normal.textColor=Ink;
+                    GUI.Label(new Rect(b.x+r,b.y-r-15,50,26),i.ToString(),text);text.normal.textColor=old;
+                }
+            }
+            if(gps)Arrow(Paper(race.Position,center,s),race.Heading+race.Paper,new Color(1,.27f,0),12);
+        }
+        string Clock(double t){return ((int)t/60)+":"+((int)t%60).ToString("00");}
+        void OnGUI(){
+            if(land==null)return;
+            if(text==null){
+                text=new GUIStyle(GUI.skin.label){fontSize=16};text.normal.textColor=Color.white;
+                title=new GUIStyle(text){fontSize=28,fontStyle=FontStyle.Bold};
+                button=new GUIStyle(GUI.skin.button){fontSize=16};
+            }
+            GUI.backgroundColor=new Color(.06f,.16f,.19f,.96f);
+            if(!running||paused){
+                GUI.Box(new Rect(22,22,400,448),"");
+                GUILayout.BeginArea(new Rect(42,38,360,422));
+                GUILayout.Label("АЗИМУТ  /  UNITY",title);
+                if(race.Finished){
+                    GUILayout.Label("Финиш   "+Clock(race.Time)+"   "+(int)race.Distance+" м",text);
+                    double last=0;
+                    for(int i=0;i<race.Splits.Count;i++){
+                        GUILayout.Label((i==8?"Финиш":"КП "+(31+i))+"    "+Clock(race.Splits[i]-last),text);
+                        last=race.Splits[i];
+                    }
+                    if(GUILayout.Button("К выбору дистанции",button)){race=new Race(race.Map);Place();}
+                }else{
+                    if(!paused){
+                        if(GUILayout.Button(race.Map.Forest?"Классика · лес   ›":"Спринт · город   ›",button,GUILayout.Height(46)))Load(!race.Map.Forest);
+                        if(GUILayout.Button(gps?"С GPS":"Карта и компас",button))gps=!gps;
+                        if(GUILayout.Button(third?"От третьего лица":"От первого лица",button))third=!third;
+                    }
+                    GUILayout.Label("WASD / стрелки — бег   ·   Shift — быстрее\nМышь — обзор   ·   R — автобег\nZ / X — вращать карту   ·   C — север\nM — увеличить   ·   V — камера\nПробел / E — отметка в радиусе 4 м\nP — пауза",text);
+                    if(GUILayout.Button(paused?"Продолжить":"На старт",button,GUILayout.Height(48))){
+                        if(!paused){autoRun=false;expanded=false;pitch=0;noticeUntil=0;}
+                        paused=false;running=true;Lock(true);Place();
+                    }
+                    if(paused&&GUILayout.Button("Прервать забег",button)){paused=running=false;race=new Race(race.Map);Place();}
+                }
+                GUILayout.EndArea();return;
+            }
+            GUI.Box(new Rect(15,15,275,104),"");
+            GUI.Label(new Rect(26,22,260,90),Clock(race.Time)+"   ·   "+(int)race.Distance+" м\n"+
+                (race.Next==9?"Финиш":"КП "+race.Next+" / 8   ·   код "+(30+race.Next))+"\nСилы "+(int)race.Energy+"%   ·   "+(int)race.Heading+"°",text);
+            float middle=Screen.width/2f;
+            GUI.Box(new Rect(middle-95,15,190,92),"");
+            Arrow(new Vector2(middle-44,47),race.North,Color.red,23);
+            Arrow(new Vector2(middle+44,47),race.Paper,Color.cyan,23);
+            GUI.Label(new Rect(middle-80,75,180,28),"Компас       Карта",text);
+            DrawChart();
+            if(race.InRange||noticeUntil>Time.time)
+                GUI.Box(new Rect(middle-145,120,290,38),race.InRange?"Пробел / E — отметиться":notice);
+        }
+    }
+}

@@ -1,0 +1,74 @@
+﻿using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.Build.Reporting;
+using System;
+using System.IO;
+using System.Reflection;
+
+namespace Azimut.Editor {
+    [InitializeOnLoad]
+    public static class Bootstrap {
+        const string Folder="Assets/Azimut/Generated";
+        const string Scene=Folder+"/Start.unity";
+        static Bootstrap(){
+            if(!Application.isBatchMode)EditorApplication.delayCall+=FirstImport;
+        }
+        static void FirstImport(){
+            if(!File.Exists(Scene)&&!EditorApplication.isPlayingOrWillChangePlaymode &&
+                !UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty) Prepare();
+        }
+        static RenderPipelineAsset Pipeline(){
+            const string assetPath=Folder+"/AzimutURP.asset";
+            var asset=AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(assetPath);
+            if(asset)return asset;
+            const string package=", Unity.RenderPipelines.Universal.Runtime";
+            const string ns="UnityEngine.Rendering.Universal.";
+            Type dataType=Type.GetType(ns+"UniversalRendererData"+package,true);
+            Type pipelineType=Type.GetType(ns+"UniversalRenderPipelineAsset"+package,true);
+            string rendererPath=Folder+"/AzimutRenderer.asset";
+            var data=AssetDatabase.LoadAssetAtPath<ScriptableObject>(rendererPath);
+            if(!data){
+                data=ScriptableObject.CreateInstance(dataType);
+                AssetDatabase.CreateAsset(data,rendererPath);
+            }
+            var create=pipelineType.GetMethod("Create",BindingFlags.Public|BindingFlags.Static,null,
+                new Type[]{Type.GetType(ns+"ScriptableRendererData"+package,true)},null);
+            if(create==null)throw new InvalidOperationException("URP 17.3 factory not found");
+            asset=(RenderPipelineAsset)create.Invoke(null,new object[]{data});
+            AssetDatabase.CreateAsset(asset,assetPath);
+            return asset;
+        }
+        [MenuItem("Azimut/Open training scene")]
+        public static void Prepare(){
+            if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+            if(!AssetDatabase.IsValidFolder(Folder))AssetDatabase.CreateFolder("Assets/Azimut","Generated");
+            var urp=Pipeline();
+            GraphicsSettings.defaultRenderPipeline=urp;
+            QualitySettings.renderPipeline=urp;
+            if(!File.Exists(Scene)){
+                var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+                var camera=new GameObject("Main Camera",typeof(Camera));
+                camera.tag="MainCamera";
+                var light=new GameObject("Sun").AddComponent<Light>();
+                light.type=LightType.Directional;light.shadows=LightShadows.Soft;
+                light.intensity=1.35f;light.transform.rotation=Quaternion.Euler(48,-38,0);
+                var game=new GameObject("Azimut").AddComponent<Game>();
+                game.Lit=Shader.Find("Universal Render Pipeline/Lit");
+                if(!game.Lit)throw new InvalidOperationException("URP Lit missing");
+                if(!EditorSceneManager.SaveScene(scene,Scene))throw new IOException(Scene);
+            }else EditorSceneManager.OpenScene(Scene);
+            EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(Scene,true)};
+            AssetDatabase.SaveAssets();
+        }
+        [MenuItem("Azimut/Build Windows x64")]
+        public static void Windows(){
+            Prepare();
+            Directory.CreateDirectory("Builds/Windows");
+            var report=BuildPipeline.BuildPlayer(new[]{Scene},"Builds/Windows/Azimut.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+            if(report.summary.result!=BuildResult.Succeeded)throw new InvalidOperationException(report.summary.result.ToString());
+            Debug.Log("Azimut Windows build complete");
+        }
+    }
+}

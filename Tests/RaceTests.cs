@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using Azimut;
+
+class RaceTests {
+    static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
+    // 2 m grid, then run each leg through the same simulation used in play mode.
+    static void RunLeg(Race r){
+        Point dest=r.Map.Controls[r.Next],start=r.Position;
+        int n=r.Map.Size/2+1;
+        Func<Point,int> key=p=>(int)Math.Round(p.Z/2)*n+(int)Math.Round(p.X/2);
+        Func<int,Point> loc=k=>new Point((k%n)*2,(k/n)*2);
+        int a=key(start),b=key(dest);
+        int[] prev=new int[n*n];prev[a]=-1;
+        Queue<int> queue=new Queue<int>();queue.Enqueue(a);
+        int[] offsets={1,-1,n,-n};
+        while(queue.Count>0&&prev[b]==0){
+            int k=queue.Dequeue();
+            foreach(int d in offsets){
+                int j=k+d;
+                if(j<=0||j>=n*n||prev[j]!=0||r.Map.Blocked(loc(j),1.2))continue;
+                prev[j]=k;queue.Enqueue(j);
+            }
+        }
+        Check(prev[b]!=0,"Unreachable");
+        Stack<Point> way=new Stack<Point>();
+        for(int k=b;k!=a;k=prev[k])way.Push(loc(k));
+        foreach(Point p in way){
+            int limit=100;
+            while(r.Position.Distance(p)>.25&&limit-->0){
+                r.Heading=r.Position.Bearing(p);
+                r.Step(.03,1,0,false);
+            }
+            Check(limit>0,"Blocked");
+        }
+    }
+    static void Main(){
+        foreach(bool forest in new[]{false,true}){
+            Race r=new Race(new Course(forest));
+            Check(r.Punch()==PunchResult.Wrong,"Premature finish");
+            r.Paper=73;
+            for(int i=0;i<8;i++){r.Heading=i*45;Check(r.North==Race.Wrap(-45*i)&&r.Paper==73,"Compass");}
+            for(int i=1;i<r.Map.Controls.Length;i++){
+                RunLeg(r);
+                Check(r.InRange&&r.Next==i&&!r.Finished,"Manual only");
+                Check(r.Punch()==(i==9?PunchResult.Finish:PunchResult.Recorded),"Order");
+                Check(r.Paper==73,"Map moved");
+            }
+            Check(r.Punch()==PunchResult.Closed&&r.Splits.Count==9,"Duplicate");
+            Console.WriteLine("{0}: PASS, 8 controls + finish, {1:F0} m",forest?"Forest":"Sprint",r.Distance);
+        }
+    }
+}
