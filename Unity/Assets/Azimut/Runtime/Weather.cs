@@ -34,12 +34,16 @@ namespace Azimut {
             RenderSettings.fogEndDistance=Mathf.Lerp(eye.farClipPlane-10,53,state.y);
             var haze=Color.Lerp(new Color(.79f,.88f,.95f),new Color(.57f,.63f,.67f),state.x);
 
-            RenderSettings.ambientLight=Color.Lerp(new Color(.54f,.59f,.65f),new Color(.5f,.54f,.59f),state.x);
-            EnvironmentLight(state.x,ref haze);
+            var ambient=Color.Lerp(new Color(.52f,.58f,.67f),new Color(.53f,.57f,.62f),state.x);
+            EnvironmentLight(state.x,ref haze,ref ambient);
+            RenderSettings.ambientSkyColor=ambient;
+            RenderSettings.ambientEquatorColor=ambient*new Color(.92f,.89f,.83f);
+            RenderSettings.ambientGroundColor=ambient*new Color(.68f,.57f,.45f);
             RenderSettings.fogColor=eye.backgroundColor=haze;
             if(sky){
                 sky.SetFloat("_Cover",state.x);sky.SetFloat("_Clock",seconds);
                 sky.SetColor("_Haze",haze);
+                sky.SetVector("_SunDir",-daylight.transform.forward);
             }
             land.Wet(season==2?0:rain);
         }

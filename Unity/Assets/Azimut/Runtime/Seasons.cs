@@ -54,7 +54,7 @@ namespace Azimut {
             daylight.shadows=quality==0?LightShadows.Hard:LightShadows.Soft;
             eye.allowMSAA=quality!=0;
         }
-        void EnvironmentLight(float cloud,ref Color haze){
+        void EnvironmentLight(float cloud,ref Color haze,ref Color ambient){
             land.SetSeason(season);
             lamp.enabled=lightMode==2;
             if(lamp.enabled){
@@ -67,11 +67,11 @@ namespace Azimut {
                 daylight.color=new Color(1,.65f,.38f);
                 daylight.intensity*=1.24f;
                 haze=Color.Lerp(new Color(1,.68f,.47f),new Color(.65f,.5f,.5f),cloud);
-                RenderSettings.ambientLight=new Color(.49f,.42f,.47f);
+                ambient=new Color(.49f,.42f,.47f);
             }else if(lightMode==2){
                 daylight.color=new Color(.48f,.65f,1);
                 daylight.intensity=.12f;
-                RenderSettings.ambientLight=new Color(.115f,.15f,.23f);
+                ambient=new Color(.115f,.15f,.23f);
                 haze=new Color(.055f,.09f,.16f);
             }
             if(sky)sky.SetFloat("_TimeOfDay",lightMode);

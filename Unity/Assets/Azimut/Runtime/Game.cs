@@ -35,7 +35,7 @@ namespace Azimut {
             RenderSettings.fogMode=FogMode.Linear;
             RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=225;
             RenderSettings.fogColor=eye.backgroundColor;
-            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientLight=new Color(.54f,.59f,.65f);
             var sun=GameObject.Find("Sun").GetComponent<Light>();sun.shadowStrength=.74f;sun.intensity=.97f;sun.color=new Color(1,.944f,.825f);
             ReadOutfits();InitSky();SetupView();Load(new Course(true,8,173,true,1));
