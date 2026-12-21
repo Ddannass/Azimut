@@ -33,21 +33,48 @@ namespace Azimut {
                 keys[k]=key;Grow(plots[k],i,j);
             }
         }
+        // Five arching fronds with paired, tapered leaflets on each stem.
+        void Fern(Vector3 foot,float size,float angle){
+            for(int f=0;f<5;f++){
+                float a=angle+f*2.4f;
+                var dir=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+                var side=new Vector3(-dir.z,0,dir.x);
+                float span=size*(.72f+.07f*f);
+                var prev=foot;
+                for(int k=1;k<=8;k++){
+                    float t=k*.125f;
+                    var mid=foot+span*(dir*t+Vector3.up*(1.85f*t-1.25f*t*t));
+                    Color32 green=Color.Lerp(RGB(42,73,30),RGB(151,181,70),t);
+                    green.a=(byte)(t*170);
+                    stems.Add(prev-side*.009f);stems.Add(prev+side*.009f);stems.Add(mid+dir*.024f);
+                    tones.Add(green);tones.Add(green);tones.Add(green);
+                    if(k>1)for(int sign=-1;sign<=1;sign+=2){
+                        stems.Add(prev);stems.Add(mid);
+                        stems.Add(mid+span*(side*(sign*.24f*Mathf.Sin(t*2.95f))+dir*.11f+Vector3.up*.034f));
+                        tones.Add(green);tones.Add(green);tones.Add(green);
+                    }
+                    prev=mid;
+                }
+            }
+        }
         void Grow(Mesh m,int i,int j){
             m.Clear();stems.Clear();tones.Clear();
             if(i<0||j<0||i*8>=course.Size||j*8>=course.Size)return;
             var rng=new System.Random((i*193939+j*31513)^course.Seed);
-            for(int n=0;n<365;n++){
+            for(int n=0;n<530;n++){
                 float x=i*8+(float)rng.NextDouble()*8,z=j*8+(float)rng.NextDouble()*8;
                 var point=new Point(x,z);
                 if(course.RoadKind(point)!=0||course.NearControl(point,1))continue;
                 int zone=course.Cover(point);
                 float patch=Mathf.PerlinNoise(x*.22f,z*.22f);
-                if(zone==1&&patch<.39f||zone!=0&&rng.NextDouble()>.74)continue;
+                if(zone==1&&patch<.30f||zone!=0&&rng.NextDouble()>.74)continue;
                 var foot=World(point)-Vector3.up*.034f;
+                if(zone>0&&patch>.48f&&n%15==0){
+                    Fern(foot,.38f+patch*.47f,x+z);continue;
+                }
                 bool dry=rng.Next(9)==0;
                 Color leaf=dry?RGB(187,157,86):zone==0?RGB(158,174,64):zone==1?RGB(116,142,58):RGB(78,123,52);
-                float height=(.12f+.21f*patch)*(zone==1?.76f:zone==3?1.55f:1);
+                float height=(.16f+.28f*patch)*(zone==1?.88f:zone==3?1.55f:1);
                 leaf*=.8f+(float)rng.NextDouble()*.38f;
                 Color32 baseTone=leaf*.48f;baseTone.a=0;
                 Color32 tipTone=leaf*1.14f;tipTone.a=255;
@@ -56,9 +83,9 @@ namespace Azimut {
                     var outwards=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
                     var w=new Vector3(-outwards.z,0,outwards.x)*(.008f+.013f*patch);
                     float h=height*(.45f+(float)rng.NextDouble()*.78f);
-                    var rootPos=foot+outwards*.042f;
+                    var rootPos=foot+outwards*.073f;
                     stems.Add(rootPos-w);stems.Add(rootPos+w);
-                    stems.Add(rootPos+Vector3.up*h+outwards*(height*.55f));
+                    stems.Add(rootPos+Vector3.up*h+outwards*(height*.64f));
                     tones.Add(baseTone);tones.Add(baseTone);tones.Add(tipTone);
                 }
             }

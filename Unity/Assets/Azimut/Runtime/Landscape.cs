@@ -20,6 +20,9 @@ namespace Azimut {
             ball=Primitive(PrimitiveType.Sphere);
             Ground();
             Populate();
+            soilTexture.SetPixels32(soil);
+            soilTexture.Apply();
+            soil=null;
             Flush();
         }
         T Keep<T>(T resource) where T:UnityEngine.Object {owned.Add(resource);return resource;}
@@ -73,6 +76,21 @@ namespace Azimut {
             mesh.CombineMeshes(group.ToArray());group.Clear();AddMesh(mesh,mat);
         }
         void Flush(){foreach(var g in groups)FlushGroup(g.Key,g.Value);}
+        Texture2D soilTexture;
+        Color32[] soil;
+        // Bake diffuse occlusion into the ground only, independent of sun direction.
+        void RootShadow(Point p,float radius){
+            float scale=(float)pixels/course.Size;
+            float x=(float)p.X*scale-.5f,z=(float)p.Z*scale-.5f,r=radius*scale;
+            for(int j=Mathf.Max(0,Mathf.FloorToInt(z-r));j<=z+r&&j<pixels;j++)
+            for(int i=Mathf.Max(0,Mathf.FloorToInt(x-r));i<=x+r&&i<pixels;i++){
+                float t=1-((i-x)*(i-x)+(j-z)*(j-z))/(r*r);
+                if(t<=0)continue;
+                int k=j*pixels+i;
+                Color c=soil[k];
+                c*=1-.36f*t*t;c.a=1;soil[k]=c;
+            }
+        }
         void Ground(){
             int n=course.Forest?240:50;
             var verts=new Vector3[(n+1)*(n+1)];
@@ -89,7 +107,7 @@ namespace Azimut {
             terrain.vertices=verts;terrain.triangles=tris;terrain.uv=uv;terrain.RecalculateNormals();
             var ground=Keep(new Texture2D(pixels,pixels,TextureFormat.RGBA32,true));
             Chart=Keep(new Texture2D(pixels,pixels,TextureFormat.RGBA32,true));
-            var map=new Color32[pixels*pixels];var soil=new Color32[map.Length];
+            var map=new Color32[pixels*pixels];soil=new Color32[map.Length];
             int[] heights=new int[map.Length];
             for(int j=0;j<pixels;j++)for(int i=0;i<pixels;i++){
                 int k=j*pixels+i;
@@ -114,8 +132,8 @@ namespace Azimut {
                 if(course.Forest){
                     float moss=Mathf.PerlinNoise(i*.013f,j*.013f);
                     float grit=Mathf.PerlinNoise(i*.29f,j*.29f);
-                    if(!path)c=Color.Lerp(RGB(105,79,49),RGB(93,119,60),Mathf.SmoothStep(0,1,(moss-.27f)*2.3f));
-                    if(!path&&cover==0)c=Color.Lerp(RGB(142,154,71),RGB(185,162,85),moss);
+                    if(!path)c=Color.Lerp(RGB(94,71,48),RGB(78,100,54),Mathf.SmoothStep(0,1,(moss-.27f)*2.3f));
+                    if(!path&&cover==0)c=Color.Lerp(RGB(79,106,52),RGB(134,126,69),moss);
                     if(!path&&cover>1)c=Color.Lerp(c,RGB(51,85,40),cover==2?.45f:.76f);
                     if(!path&&course.OnRoad(p,2.1+grit*1.6))c=Color.Lerp(c,RGB(148,117,84),.55f);
                     c*=.77f+.46f*grit;
@@ -133,7 +151,7 @@ namespace Azimut {
             }
             if(course.Imported)ImageConversion.LoadImage(Chart,course.Picture);
             else {Chart.SetPixels32(map);Chart.Apply();}
-            ground.SetPixels32(soil);ground.Apply();
+            soilTexture=ground;
             var floor=Keep(new Material(lit));floor.mainTexture=ground;floor.SetFloat("_Smoothness",0);floor.SetTexture("_DetailAlbedoMap",Resources.Load<Texture2D>("Earth"));
             floor.SetTextureScale("_DetailAlbedoMap",Vector2.one*(course.Size/7f));
             floor.EnableKeyword("_DETAIL_MULX2");
@@ -263,7 +281,9 @@ namespace Azimut {
                     float h=random.Next(75,181)*.1f;var pos=World(p);
                     float yaw=random.Next(90);
                     Stamp(timber,kind==2?pale:bark,pos,Vector3.one*h,yaw*4);
-                    Stamp(crown,leaves[kind],pos-Vector3.up*.22f,new Vector3(h*.73f,h,h*.73f),yaw);
+                    RootShadow(p,1.3f+h*.14f);
+                    float width=h*(kind==0?.51f:.68f)+h*.19f*Mathf.Repeat(yaw*.618f,1);
+                    Stamp(crown,leaves[kind],pos-Vector3.up*.22f,new Vector3(width,h,width),yaw);
                     if(course.Forest){
                         for(int g=0;g<(zone==3?6:3);g++){
                             var q=new Point(p.X+random.Next(-5,6),p.Z+random.Next(-5,6));

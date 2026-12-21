@@ -19,8 +19,8 @@ Shader "Azimut/Meadow" {
      float3 w=TransformObjectToWorld(p.xyz);
      float distanceXZ=length(w.xz-_WorldSpaceCameraPos.xz);
      float fade=smoothstep(12,21,distanceXZ);
-     w.y-=fade*color.a*.52;
-     w.x+=sin(w.x*.61+w.z*.82+_Wind*2.35)*.045*color.a;
+     w.y-=fade*1.1;
+     w.x+=sin(w.x*.61+w.z*.82+_Wind*2.35)*.028*color.a;
      o.world=w;o.pos=TransformWorldToHClip(w);
      o.tint=color.rgb*color.rgb;
      if(_Season==1)o.tint*=half3(1.45,.74,.5);
