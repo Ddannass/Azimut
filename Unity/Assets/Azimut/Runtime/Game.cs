@@ -10,22 +10,23 @@ namespace Azimut {
         Transform athlete;
         readonly Transform[] legs=new Transform[2],arms=new Transform[2];
         bool running,paused,third,gps,expanded,autoRun;
-        float pitch,noticeUntil,runBlend;
+        float pitch,noticeUntil,runBlend,speed;
         string notice="";
         GUIStyle text,title,button;
         static readonly Color Ink=new Color(.64f,.03f,.42f);
         void Start(){
             Application.targetFrameRate=60;
             eye=Camera.main;
-            eye.nearClipPlane=.07f;eye.farClipPlane=350;
-            eye.backgroundColor=new Color(.64f,.8f,.9f);
+            eye.nearClipPlane=.07f;eye.farClipPlane=235;eye.fieldOfView=73;
+            eye.backgroundColor=new Color(.73f,.81f,.84f);
             eye.clearFlags=CameraClearFlags.SolidColor;
             RenderSettings.fog=true;
             RenderSettings.fogMode=FogMode.Linear;
-            RenderSettings.fogStartDistance=60;RenderSettings.fogEndDistance=325;
+            RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=225;
             RenderSettings.fogColor=eye.backgroundColor;
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight=new Color(.65f,.7f,.77f);
+            RenderSettings.ambientLight=new Color(.37f,.41f,.48f);
+            var sun=GameObject.Find("Sun").GetComponent<Light>();sun.intensity=.93f;sun.color=new Color(1,.944f,.825f);
             Load(true);
             PlayerCheck.Begin(this);
         }
@@ -94,7 +95,7 @@ namespace Azimut {
                 paused=!paused;Lock(!paused);
             }
             if(paused)return;
-            float dt=Time.deltaTime;
+            float dt=Mathf.Min(Time.unscaledDeltaTime,1f);
             if(Input.GetKeyDown(KeyCode.V))third=!third;
             if(Input.GetKeyDown(KeyCode.M))expanded=!expanded;
             if(Input.GetKeyDown(KeyCode.R))autoRun=!autoRun;
@@ -108,6 +109,7 @@ namespace Azimut {
             double previous=race.Distance;
             race.Step(dt,(autoRun?1:Held(KeyCode.W,KeyCode.UpArrow))-reverse,
                 (Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),Held(KeyCode.LeftShift,KeyCode.RightShift)!=0);
+            speed=dt>0?(float)(race.Distance-previous)/dt:0;
             runBlend=Mathf.MoveTowards(runBlend,race.Distance>previous?1:0,dt*9);
             if(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.E)){
                 int code=race.Next+30;
@@ -206,7 +208,7 @@ namespace Azimut {
                 GUILayout.EndArea();return;
             }
             GUI.Box(new Rect(15,15,275,104),"");
-            GUI.Label(new Rect(26,22,260,90),Clock(race.Time)+"   ·   "+(int)race.Distance+" м\n"+
+            GUI.Label(new Rect(26,22,260,90),Clock(race.Time)+"   ·   "+(int)race.Distance+" м  ·  "+speed.ToString("0.0")+" м/с\n"+
                 (race.Next==9?"Финиш":"КП "+race.Next+" / 8   ·   код "+(30+race.Next))+"\nСилы "+(int)race.Energy+"%   ·   "+(int)race.Heading+"°",text);
             float middle=Screen.width/2f;
             GUI.Box(new Rect(middle-95,15,190,92),"");

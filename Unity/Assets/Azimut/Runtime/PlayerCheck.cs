@@ -19,6 +19,7 @@ namespace Azimut {
         IEnumerator Start(){
             string folder=Path.Combine(Application.persistentDataPath,"Checks");
             Directory.CreateDirectory(folder);
+
             for(int i=0;i<2;i++){
                 string name=i==0?"Forest":"Sprint";
                 game.CheckCamera(i==0);
@@ -28,17 +29,20 @@ namespace Azimut {
                 float fps=60/Mathf.Max(.001f,Time.realtimeSinceStartup-start);
                 yield return new WaitForEndOfFrame();
                 var screen=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+
                 screen.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
                 screen.Apply();
                 File.WriteAllBytes(Path.Combine(folder,name+".png"),screen.EncodeToPNG());
-                int magenta=0;
-                foreach(var c in screen.GetPixels32())if(c.r>230&&c.g<20&&c.b>230)magenta++;
-                if(magenta>Screen.width*Screen.height/100)errors++;
+                int magenta=0,visible=0;
+                foreach(var c in screen.GetPixels32()){if(c.r>230&&c.g<20&&c.b>230)magenta++;if(c.g>20)visible++;}
+                if(visible<Screen.width*Screen.height/10||magenta>Screen.width*Screen.height/100)errors++;
                 Destroy(screen);
                 Debug.Log("Azimut check "+name+" "+Screen.width+"x"+Screen.height+" "+fps.ToString("0.0")+" fps");
             }
+
             Debug.Log("Azimut check completed. Errors: "+errors+"; Images: "+folder);
             Application.Quit(errors==0?0:1);
         }
     }
 }
+

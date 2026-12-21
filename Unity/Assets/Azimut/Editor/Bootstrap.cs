@@ -47,6 +47,22 @@ namespace Azimut.Editor {
             var urp=Pipeline();
             GraphicsSettings.defaultRenderPipeline=urp;
             QualitySettings.renderPipeline=urp;
+            // Keep the runtime material variants in the player when URP strips unused keywords.
+            foreach(var kind in new[]{"Cutout","Soil"}){
+                string path="Assets/Azimut/Resources/"+kind+".mat";
+                if(AssetDatabase.LoadAssetAtPath<Material>(path))continue;
+                var mat=new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                if(kind=="Cutout"){
+                    mat.SetFloat("_AlphaClip",1);mat.SetFloat("_Cull",0);
+                    mat.SetFloat("_Cutoff",.42f);mat.EnableKeyword("_ALPHATEST_ON");
+                    mat.SetOverrideTag("RenderType","TransparentCutout");mat.renderQueue=2450;
+                    mat.mainTexture=Resources.Load<Texture2D>("Flora0");
+                }else{
+                    mat.SetTexture("_DetailAlbedoMap",Resources.Load<Texture2D>("Earth"));
+                    mat.EnableKeyword("_DETAIL_MULX2");
+                }
+                AssetDatabase.CreateAsset(mat,path);
+            }
             if(!File.Exists(Scene)){
                 var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
                 var camera=new GameObject("Main Camera",typeof(Camera));

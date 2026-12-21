@@ -101,8 +101,8 @@ namespace Azimut {
                 Energy=Math.Min(100,Math.Max(0,Energy+tick*(fast?-5:sprint?0:3)));
                 var p=Position;
                 double slope=Map.Elevation(new Point(p.X+dx,p.Z+dz))-Map.Elevation(p);
-                double factor=Map.OnRoad(p,Map.Forest?2:6)?1:Map.Forest?.73:.88;
-                double d=tick*(fast?7.6:5.3)*factor*Math.Max(.42,Math.Min(1.15,1-2*slope));
+                double factor=Map.OnRoad(p,Map.Forest?2:6)?1:Map.Forest?.86:.94;
+                double d=tick*(fast?8.2:6.25)*factor*Math.Max(.42,Math.Min(1.15,1-2*slope));
                 var x=new Point(p.X+d*dx,p.Z);
                 if(Map.Blocked(x,.4))x=p;
                 var z=new Point(x.X,x.Z+d*dz);

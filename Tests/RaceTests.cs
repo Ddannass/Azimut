@@ -35,6 +35,14 @@ class RaceTests {
         }
     }
     static void Main(){
+        foreach(int fps in new[]{5,15,30,60,120}){
+            Race pace=new Race(new Course(false));
+            pace.Heading=0;
+            for(int i=0;i<fps*10;i++)pace.Step(1.0/fps,1,0,false);
+            Check(Math.Abs(pace.Distance-62.5)<.00001,"Road pace depends on FPS");
+            Check(Math.Abs(pace.Time-10)<.00001,"Timer drift");
+            Console.WriteLine("{0} FPS / 10 s: {1:F2} m",fps,pace.Distance);
+        }
         foreach(bool forest in new[]{false,true}){
             Race r=new Race(new Course(forest));
             Check(r.Punch()==PunchResult.Wrong,"Premature finish");
@@ -51,3 +59,4 @@ class RaceTests {
         }
     }
 }
+
