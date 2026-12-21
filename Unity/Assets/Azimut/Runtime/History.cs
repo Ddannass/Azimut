@@ -8,14 +8,32 @@ namespace Azimut {
         string[] files=new string[0];
         string fileNotice="";
         string RunFolder {get{return Path.Combine(Application.persistentDataPath,"Runs");}}
+        Race previous;
+        void PreviousRun(string path){
+            previous=null;
+            string suffix="_"+race.Map.BaseCode+(race.Map.Custom?"-custom":"")+".azrun";
+            try{
+                foreach(string file in Directory.EnumerateFiles(RunFolder,"*"+suffix)){
+                    if(string.CompareOrdinal(Path.GetFileName(file),Path.GetFileName(path))>=0)continue;
+                    try{
+                        int mode,who;bool assisted;Race old;
+                        using(var stream=File.OpenRead(file))old=Race.ReadRun(stream,out mode,out assisted,out who);
+                        if(assisted!=gps||mode!=weather||old.Season!=season||old.Lighting!=lightMode||
+                           old.Map.Code!=race.Map.Code||old.TrackTimes.Count==0)continue;
+                        if(previous==null||old.Time<previous.Time)previous=old;
+                    }catch(Exception e){Debug.LogWarning(e.Message);}
+                }
+            }catch(Exception e){Debug.LogWarning(e.Message);}
+        }
         void Archive(){
+            race.Season=season;race.Lighting=lightMode;
             try{
                 Directory.CreateDirectory(RunFolder);
                 string name=DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff")+"_"+race.Map.BaseCode+(race.Map.Custom?"-custom":"")+".azrun";
                 string file=Path.Combine(RunFolder,name);
                 using(var stream=File.Open(file+".tmp",FileMode.CreateNew,FileAccess.Write))
                     race.SaveRun(stream,weather,gps,runner);
-                File.Move(file+".tmp",file);
+                File.Move(file+".tmp",file);PreviousRun(file);
             }catch(Exception e){
                 result="Не удалось сохранить забег";Debug.LogWarning(e.Message);
             }
@@ -32,8 +50,8 @@ namespace Azimut {
             try{
                 using(var stream=File.OpenRead(path))saved=Race.ReadRun(stream,out mode,out assisted,out who);
             }catch(Exception e){fileNotice="Не удалось открыть забег";Debug.LogWarning(e.Message);return;}
-            history=false;weather=mode;gps=assisted;runner=who;
-            Load(saved.Map);race=saved;Place();
+            history=false;season=saved.Season;lightMode=saved.Lighting;weather=mode;gps=assisted;runner=who;
+            Load(saved.Map);race=saved;Place();PreviousRun(path);
             result=skies[mode]+"  ·  "+(gps?"GPS":"Компас")+"  ·  "+names[who].Split(' ')[0];
         }
         void HistoryPanel(){

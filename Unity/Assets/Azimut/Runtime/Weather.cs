@@ -16,7 +16,7 @@ namespace Azimut {
                 RenderSettings.skybox=sky;eye.clearFlags=CameraClearFlags.Skybox;
             }else Debug.LogError("Atmosphere shader missing");
         }
-        void OnDestroy(){if(sky)Destroy(sky);}
+        void OnDestroy(){Disconnect();if(sky)Destroy(sky);}
         void Conditions(){
             float time=(float)race.Time;
             Vector3 state;
@@ -31,20 +31,29 @@ namespace Azimut {
             daylight.intensity=Mathf.Lerp(1.08f,.23f,state.x);
             daylight.shadowStrength=Mathf.Lerp(.74f,.22f,state.x);
             RenderSettings.fogStartDistance=Mathf.Lerp(38,1,state.y);
-            RenderSettings.fogEndDistance=Mathf.Lerp(225,53,state.y);
+            RenderSettings.fogEndDistance=Mathf.Lerp(eye.farClipPlane-10,53,state.y);
             var haze=Color.Lerp(new Color(.79f,.88f,.95f),new Color(.57f,.63f,.67f),state.x);
-            RenderSettings.fogColor=eye.backgroundColor=haze;
+
             RenderSettings.ambientLight=Color.Lerp(new Color(.54f,.59f,.65f),new Color(.5f,.54f,.59f),state.x);
+            EnvironmentLight(state.x,ref haze);
+            RenderSettings.fogColor=eye.backgroundColor=haze;
             if(sky){
                 sky.SetFloat("_Cover",state.x);sky.SetFloat("_Clock",seconds);
                 sky.SetColor("_Haze",haze);
             }
-            land.Wet(rain);
+            land.Wet(season==2?0:rain);
         }
         void Rain(){
             if(rain<=0||Event.current.type!=EventType.Repaint)return;
             for(int i=1;i<=200*rain;i++){
                 float depth=.45f+(i*37%101)*.009f;
+                if(season==2){
+                    float sy=Mathf.Repeat(i*.3191f+seconds*.23f*depth,1);
+                    float sx=Mathf.Repeat(i*.756177f+.025f*Mathf.Sin(seconds+i)+seconds*.025f+(float)race.Heading*.008f,1);
+                    var old=GUI.color;GUI.color=new Color(1,1,1,.75f);
+                    GUI.DrawTexture(new Rect(sx*Screen.width,sy*Screen.height,depth*3,depth*3),Texture2D.whiteTexture);
+                    GUI.color=old;continue;
+                }
                 float y=Mathf.Repeat(i*.3191f+seconds*depth*1.94f,1.05f)-.05f;
                 float x=Mathf.Repeat(i*.756177f-y*.093f+(float)race.Heading*.008f,1);
                 var a=new Vector2(x*Screen.width,y*Screen.height);

@@ -27,6 +27,24 @@ namespace Azimut {
             "F06-0128A","F08-0173DA","F08-0632B","F10-0825DC","F12-3421DB","F12-0619C",
             "S06-0155DA","S08-0901B","S08-0013DC","S10-0825DC","S10-1628A","S12-2531DB"
         };
+        public static Func<string,Course> Resolve;
+        public readonly byte[] Mask,Picture;
+        public bool Imported {get{return Mask!=null;}}
+        public Course(string id,int size,byte[] mask,byte[] image){
+            originalMap=id;Size=size;Forest=id.StartsWith("IF");Mask=mask;Picture=image;
+            Roads=new int[0];Seed=614;
+            var centre=new Point(size/2,size/2);
+            Controls=new[]{centre,new Point(size/2,size/2+20),centre};Descriptions=new string[3];
+            double step=size/256.0;
+            for(int y=0;y<256;y++)for(int x=0;x<256;x++){
+                if(mask[y*256+x]!=4)continue;
+                int start=x;
+                while(x<255&&mask[y*256+x+1]==4)x++;
+                Obstacles.Add(new Obstacle((start+x+1)*step*.5,(y+.5)*step,(x-start+1)*step,step,6));
+            }
+        }
+        int Cell(double v){return Math.Max(0,Math.Min(255,(int)(v*256/Size)));}
+        int Pixel(Point p){return Mask[Cell(p.Z)*256+Cell(p.X)];}
         public readonly bool Forest;
         public readonly int Size;
         public Point[] Controls {get;private set;}
@@ -43,7 +61,7 @@ namespace Azimut {
         public string Code {get{return planCode??BaseCode;}}
         public string BaseCode { get{return originalMap??(Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"")+(Style==0?"":"ABC"[Style-1].ToString());} }
         public Course Plan(Point[] points){
-            if(points==null||points.Length<3||points.Length>14)return null;
+            if(points==null||points.Length<3||points.Length>32)return null;
             string full=BaseCode+"~";
             bool shared=points[0].Distance(points[points.Length-1])==0;
             for(int i=0;i<points.Length;i++){
@@ -68,7 +86,7 @@ namespace Azimut {
             int separator=code.IndexOf('~');
             if(separator>=0){
                 int length=code.Length-separator-1;
-                if(separator>10||length<24||length>112||length%8!=0)return null;
+                if(separator>34||length<24||length>256||length%8!=0)return null;
                 var source=Decode(code.Substring(0,separator));
                 if(source==null)return null;
                 var points=new Point[length/8];
@@ -80,6 +98,7 @@ namespace Azimut {
                 var custom=source.Plan(points);
                 return custom!=null&&custom.Code==code?custom:null;
             }
+            if(code.Length==34&&(code.StartsWith("IF")||code.StartsWith("IS")))return Resolve==null?null:Resolve(code);
             string original=code;
             int style=code.Length>=9?"ABC".IndexOf(code[code.Length-1])+1:0;
             if(style>0)code=code.Substring(0,code.Length-1);
@@ -231,6 +250,12 @@ namespace Azimut {
         public bool NearControl(Point p,double radius) { foreach(var c in Controls)if(c.Distance(p)<radius)return true;return false; }
         public bool Blocked(Point p,double pad) {
             if(p.X<pad||p.Z<pad||p.X>Size-pad||p.Z>Size-pad)return true;
+            if(Imported){
+                int maxX=Cell(p.X+pad),maxY=Cell(p.Z+pad);
+                for(int y=Cell(p.Z-pad);y<=maxY;y++)for(int x=Cell(p.X-pad);x<=maxX;x++)
+                    if(Mask[y*256+x]==4)return true;
+                return false;
+            }
             foreach(var b in Obstacles)if(b.Contains(p,pad))return true;
             return false;
         }
@@ -244,6 +269,7 @@ namespace Azimut {
             return (canopy[k]*(1-x)+canopy[k+1]*x)*(1-z)+(canopy[k+48]*(1-x)+canopy[k+49]*x)*z;
         }
         public int Cover(Point p){
+            if(Imported)return Math.Min(3,Pixel(p));
             if(!Forest||Style==0)return 1;
             double x=Math.Max(0,Math.Min(Size,p.X)),z=Math.Max(0,Math.Min(Size,p.Z));
             double f=.66*Noise(x/125,z/125)+.25*Noise(14+x/49,z/49)+.09*Noise(x/27,z/27);
@@ -316,6 +342,7 @@ namespace Azimut {
             return Math.Abs(x+z)<width*1.41||(z>0&&Math.Abs(x-z*.72)<width*1.24);
         }
         public int RoadKind(Point p){
+            if(Imported)return Pixel(p)==5?1:0;
             if(!Forest&&Alley(p,6))return 4;
             if(tracks==null)return OnRoad(p,Forest?2:6)?1:0;
             int v=Sample(p);return (v&31)<=5?v>>5:0;
@@ -330,13 +357,14 @@ namespace Azimut {
 
         public double Trail(int t,double z) { return Forest?t+26*Math.Sin((z+Seed%300)/83+t*.13)+9*Math.Cos(z/36):t; }
         public bool OnRoad(Point p,double half) {
+            if(Imported)return Pixel(p)==5;
             if(!Forest&&Alley(p,half))return true;
             if(tracks!=null)return (Sample(p)&31)<=2*half+1;
             foreach(int t in Roads)if(Math.Abs(p.Z-t)<half||Math.Abs(p.X-Trail(t,p.Z))<half)return true;
             return false;
         }
         public double Elevation(Point p) {
-            if(!Forest)return 0;
+            if(!Forest||Imported)return 0;
             p=new Point(p.X+Seed%431,p.Z+(Seed*13)%517);
             return 9*Math.Sin(p.X/78)*Math.Cos(p.Z/92)+4*Math.Sin((p.X+p.Z)/44)+1.4*Math.Cos(p.Z/21);
         }
@@ -349,6 +377,7 @@ namespace Azimut {
         public int Next { get; private set; }
         public double Time, Distance, Heading, Paper, Energy=100;
         public readonly List<double> Splits=new List<double>();
+        public readonly List<double> TrackTimes=new List<double>();
         public readonly List<Point> Track=new List<Point>();
         public readonly List<double> SplitMetres=new List<double>();
         const double JumpSpeed=3.65, Gravity=9.81;
@@ -366,7 +395,7 @@ namespace Azimut {
         public Race(Course map){
             Map=map;Next=1;
             var s=map.Controls[0]; Position=new Point(s.X-2.7,s.Z+.4);
-            Track.Add(Position);
+            Track.Add(Position);TrackTimes.Add(0);
             Heading=Wrap(Position.Bearing(map.Controls[1]));
         }
         public void Step(double dt,double forward,double right,bool sprint) {
@@ -394,39 +423,47 @@ namespace Azimut {
                 var z=new Point(x.X,x.Z+d*dz);
                 Position=Map.Blocked(z,.4)?x:z;
                 Distance+=Position.Distance(p);
-                if(Position.Distance(Track[Track.Count-1])>=2)Track.Add(Position);
+                if(Position.Distance(Track[Track.Count-1])>=2||Time-TrackTimes[TrackTimes.Count-1]>=1){Track.Add(Position);TrackTimes.Add(Time);}
             }
         }
         // Only completed races can be archived. The header fixes the course format.
+        public int Season,Lighting;
         public void SaveRun(Stream stream,int weather,bool gps,int runner){
             if(!Finished)throw new InvalidOperationException();
             var writer=new BinaryWriter(stream);
-            writer.Write(0x415A0001);writer.Write(Map.Code);
-            writer.Write(weather);writer.Write(gps);writer.Write(runner);
+            writer.Write(TrackTimes.Count==Track.Count?0x415A0003:0x415A0002);writer.Write(Map.Code);
+            writer.Write(weather);writer.Write(gps);writer.Write(runner);writer.Write(Season);writer.Write(Lighting);
             for(int i=0;i<Splits.Count;i++){writer.Write(Splits[i]);writer.Write(SplitMetres[i]);}
             writer.Write(Track.Count);
-            foreach(var p in Track){writer.Write((float)p.X);writer.Write((float)p.Z);}
+            for(int i=0;i<Track.Count;i++){writer.Write((float)Track[i].X);writer.Write((float)Track[i].Z);if(TrackTimes.Count==Track.Count)writer.Write(TrackTimes[i]);}
             writer.Flush();
         }
         public static Race ReadRun(Stream stream,out int weather,out bool gps,out int runner){
             var reader=new BinaryReader(stream);
-            if(reader.ReadInt32()!=0x415A0001)throw new InvalidDataException();
+            int version=reader.ReadInt32();
+            if(version<0x415A0001||version>0x415A0003)throw new InvalidDataException();
             var map=Course.Decode(reader.ReadString());
             weather=reader.ReadInt32();gps=reader.ReadBoolean();runner=reader.ReadInt32();
             if(map==null||weather<0||weather>4||runner<0||runner>3)throw new InvalidDataException();
             var r=new Race(map);
+            if(version>=0x415A0002){r.Season=reader.ReadInt32();r.Lighting=reader.ReadInt32();if(r.Season<0||r.Season>3||r.Lighting<0||r.Lighting>2)throw new InvalidDataException();}
             for(int i=0;i<=map.Count;i++){
                 double time=reader.ReadDouble(),distance=reader.ReadDouble();
                 if(!(time>r.Time&&time<1e8&&distance>r.Distance&&distance<1e9))throw new InvalidDataException();
                 r.Time=time;r.Distance=distance;r.Splits.Add(time);r.SplitMetres.Add(distance);
             }
             int count=reader.ReadInt32();
-            if(count<2||count*8L!=stream.Length-stream.Position)throw new InvalidDataException();
-            r.Track.Clear();
+            if(count<2||count*(version==0x415A0003?16L:8L)!=stream.Length-stream.Position)throw new InvalidDataException();
+            r.Track.Clear();r.TrackTimes.Clear();
             for(int i=0;i<count;i++){
                 var p=new Point(reader.ReadSingle(),reader.ReadSingle());
                 if(!(p.X>=0&&p.X<=map.Size&&p.Z>=0&&p.Z<=map.Size))throw new InvalidDataException();
                 r.Track.Add(p);
+                if(version==0x415A0003){
+                    double when=reader.ReadDouble();
+                    if(!(when>=(i==0?0:r.TrackTimes[i-1])&&when<=r.Time))throw new InvalidDataException();
+                    r.TrackTimes.Add(when);
+                }
             }
             r.Next=map.Controls.Length;r.Position=r.Track[count-1];
             if(r.Position.Distance(map.Controls[r.Next-1])>4.01)throw new InvalidDataException();
@@ -439,7 +476,7 @@ namespace Azimut {
                     if(Position.Distance(Map.Controls[i])<=4)return PunchResult.Wrong;
                 return PunchResult.TooFar;
             }
-            Splits.Add(Time);SplitMetres.Add(Distance);Track.Add(Position);Next++;
+            Splits.Add(Time);SplitMetres.Add(Distance);Track.Add(Position);TrackTimes.Add(Time);Next++;
             return Finished?PunchResult.Finish:PunchResult.Recorded;
         }
     }

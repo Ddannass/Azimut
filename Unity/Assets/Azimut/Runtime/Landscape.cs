@@ -123,6 +123,7 @@ namespace Azimut {
                 soil[k]=c*(.59f+.52f*patches+.27f*(float)random.NextDouble());
             }
             foreach(var b in course.Obstacles){
+                if(course.Imported)break;
                 int cx=(int)(b.X*pixels/course.Size),cy=(int)(b.Z*pixels/course.Size);
                 int w=Mathf.Max(3,(int)(b.W*.5*pixels/course.Size)),d=Mathf.Max(3,(int)(b.D*.5*pixels/course.Size));
                 for(int y=-d;y<=d;y++)for(int x=-w;x<=w;x++){
@@ -130,7 +131,9 @@ namespace Azimut {
                     map[(cy+y)*pixels+cx+x]=course.Forest||Mathf.Abs(x)==w||Mathf.Abs(y)==d?RGB(35,38,38):RGB(157,157,157);
                 }
             }
-            Chart.SetPixels32(map);Chart.Apply();ground.SetPixels32(soil);ground.Apply();
+            if(course.Imported)ImageConversion.LoadImage(Chart,course.Picture);
+            else {Chart.SetPixels32(map);Chart.Apply();}
+            ground.SetPixels32(soil);ground.Apply();
             var floor=Keep(new Material(lit));floor.mainTexture=ground;floor.SetFloat("_Smoothness",0);floor.SetTexture("_DetailAlbedoMap",Resources.Load<Texture2D>("Earth"));
             floor.SetTextureScale("_DetailAlbedoMap",Vector2.one*(course.Size/7f));
             floor.EnableKeyword("_DETAIL_MULX2");
@@ -202,7 +205,7 @@ namespace Azimut {
             bark.mainTexture=BarkGrain(false);pale.mainTexture=BarkGrain(true);
             var boulder=Boulder();
             var grass=FoliageMesh();var crown=FoliageMesh(true);
-            var leaves=new Material[4];
+            var leaves=foliage;
             for(int i=0;i<4;i++){
                 var source=Resources.Load<Material>("Cutout");var mat=Keep(source?new Material(source):new Material(lit));leaves[i]=mat;
                 mat.mainTexture=i==3?Shrub():Resources.Load<Texture2D>("Flora"+i);
@@ -215,6 +218,9 @@ namespace Azimut {
             foreach(var b in course.Obstacles){
                 var pos=World(new Point(b.X,b.Z));
                 float h=(float)b.H,w=(float)b.W,d=(float)b.D;
+                if(course.Imported){
+                    Stamp(cube,RGB(165,153,139),pos+Vector3.up*h*.5f,new Vector3(w,h,d));continue;
+                }
                 if(course.Forest){
                     Stamp(boulder,Paint(RGB(109,108,97)),pos+Vector3.up*h*.32f,new Vector3(w,h*1.35f,d),(float)(b.X*17+b.Z)%360);continue;
                 }
@@ -244,7 +250,7 @@ namespace Azimut {
                             }
                     }
             }
-            int sectors=course.Forest?10:4;
+            int sectors=course.Imported?Mathf.Clamp(course.Size/120,2,13):course.Forest?10:4;
             for(int i=0;i<sectors;i++)for(int j=0;j<sectors;j++){
                 for(int k=0;k<(course.Forest?(course.Style==0?135:215):45);k++){
                     var p=new Point((i+random.NextDouble())*course.Size/sectors,(j+random.NextDouble())*course.Size/sectors);

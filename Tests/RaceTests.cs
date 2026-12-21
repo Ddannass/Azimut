@@ -55,6 +55,17 @@ class RaceTests {
             }
         }
         Console.WriteLine("4 custom courses and replays: PASS");
+        var testMask=new byte[65536];testMask[128*256+128]=4;testMask[0]=3;
+        var imported=new Course("IF"+new string('A',32),512,testMask,new byte[]{1,2});
+        Course.Resolve=key=>key==imported.BaseCode?imported:null;
+        Check(imported.Blocked(new Point(257,257),0)&&imported.Cover(new Point(1,1))==3,"Raster mask");
+        var pins=new List<Point>();
+        for(int i=0;i<31;i++)pins.Add(new Point(40+32*(i%10),40+48*(i/10)));
+        pins.Add(pins[0]);var testPlan=imported.Plan(pins.ToArray());
+        var marathon=new Race(Course.Decode(testPlan.Code));
+        for(int i=0;i<31;i++){RunLeg(marathon);marathon.Punch();}
+        Check(marathon.Finished&&marathon.Map.Count==30,"30 controls");
+        Console.WriteLine("Raster and 30 controls: PASS");Course.Resolve=null;
         var codes=new HashSet<string>();
         foreach(string code in Course.Presets){
             Check(codes.Add(code),"Duplicate preset");
@@ -153,10 +164,24 @@ class RaceTests {
             Check(r.Track.Count>100&&r.SplitMetres.Count==count+1&&r.SplitMetres[count]==r.Distance,"Track and leg distances");
             using(var file=new System.IO.MemoryStream()){
                 int w,athlete;bool help;
+                r.Season=2;r.Lighting=1;
                 r.SaveRun(file,4,true,2);file.Position=0;
                 var replay=Race.ReadRun(file,out w,out help,out athlete);
                 Check(replay.Finished&&replay.Map.Code==r.Map.Code&&replay.Track.Count==r.Track.Count&&
                       replay.Time==r.Time&&replay.Distance==r.Distance&&w==4&&help&&athlete==2,"Saved result");
+                Check(replay.TrackTimes.Count==r.Track.Count && replay.TrackTimes[0]==0 && replay.Season==2&&replay.Lighting==1,"Conditions and stamps");
+                foreach(double split in replay.Splits) Check(replay.TrackTimes.BinarySearch(split)>=0,"Missing leg timing");
+                using(var legacy=new System.IO.MemoryStream()){
+                    var writer=new System.IO.BinaryWriter(legacy);
+                    writer.Write(0x415A0001);writer.Write(r.Map.Code);
+                    writer.Write(0);writer.Write(false);writer.Write(0);
+                    for(int i=0;i<r.Splits.Count;i++){writer.Write(r.Splits[i]);writer.Write(r.SplitMetres[i]);}
+                    writer.Write(r.Track.Count);
+                    foreach(var p in r.Track){writer.Write((float)p.X);writer.Write((float)p.Z);}
+                    writer.Flush();legacy.Position=0;
+                    var old=Race.ReadRun(legacy,out w,out help,out athlete);
+                    Check(old.Finished&&old.TrackTimes.Count==0&&old.Time==r.Time,"Legacy run");
+                }
                 file.SetLength(file.Length-1);file.Position=0;
                 try{Race.ReadRun(file,out w,out help,out athlete);Check(false,"Truncated archive");}
                 catch(System.IO.InvalidDataException){}

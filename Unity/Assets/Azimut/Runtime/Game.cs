@@ -15,7 +15,17 @@ namespace Azimut {
         string notice="";
         GUIStyle text,title,button;
         static readonly Color Ink=new Color(.64f,.03f,.42f);
+        AudioSource station;
+        void MakeTone(){
+            station=gameObject.AddComponent<AudioSource>();station.playOnAwake=false;
+            if(!Camera.main.GetComponent<AudioListener>())Camera.main.gameObject.AddComponent<AudioListener>();
+            int pos=0;
+            station.clip=AudioClip.Create("Punch",6000,1,44100,false,samples=>{
+                for(int i=0;i<samples.Length;i++,pos++)samples[i]=.125f*Mathf.Sin(pos*.322f)*Mathf.Clamp01(pos/80f)*Mathf.Clamp01((6000-pos)/550f);
+            });
+        }
         void Start(){
+            Course.Resolve=RestoreMap;MakeTone();
             Application.targetFrameRate=60;
             eye=Camera.main;
             eye.nearClipPlane=.07f;eye.farClipPlane=235;eye.fieldOfView=73;
@@ -28,7 +38,7 @@ namespace Azimut {
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight=new Color(.54f,.59f,.65f);
             var sun=GameObject.Find("Sun").GetComponent<Light>();sun.shadowStrength=.74f;sun.intensity=.97f;sun.color=new Color(1,.944f,.825f);
-            InitSky();Load(new Course(true,8,173,true,1));
+            ReadOutfits();InitSky();SetupView();Load(new Course(true,8,173,true,1));
             PlayerCheck.Begin(this);
         }
         internal void CheckFlag(){
@@ -42,8 +52,7 @@ namespace Azimut {
             Place();
         }
         int runner;
-        readonly string[] names={"Алина · коралл","Марк · лазурь","Вера · лайм","Илья · золото"};
-        readonly Color[] shirts={new Color(.98f,.15f,.03f),new Color(.03f,.52f,.87f),new Color(.59f,.86f,.08f),new Color(1,.62f,.04f)};
+        readonly string[] names={"Алина","Марк","Вера","Илья"};
         bool gatePreview;
         internal void CheckGate(){
             gatePreview=true;
@@ -103,6 +112,8 @@ namespace Azimut {
         string entry="",warning="";
         void Load(bool forest){Load(new Course(forest,8,0,race!=null&&race.Map.Separate,race==null?1:race.Map.Style));}
         void Load(Course map){
+            Disconnect();previous=null;splitPage=0;
+            ClearField();
             warning="";entry=map.BaseCode;pitch=0;expanded=false;
             if(land!=null)land.Dispose();
             race=new Race(map);
@@ -112,31 +123,39 @@ namespace Azimut {
         void Dress(){
             if(athlete)Destroy(athlete.gameObject);
             athlete=new GameObject("Runner").transform;
-            var kit=shirts[runner];
-            Color hair=runner==2?new Color(.73f,.46f,.19f):new Color(.17f,.09f,.055f);
-            Color skin=runner==1?new Color(.49f,.26f,.16f):new Color(.83f,.54f,.36f);
-            float width=runner%2==0?.41f:.47f;
-            Body(PrimitiveType.Capsule,new Vector3(0,1.24f,0),new Vector3(width,.36f,.31f),kit);
-            Body(PrimitiveType.Sphere,new Vector3(0,.96f,0),new Vector3(.42f,.31f,.33f),new Color(.06f,.11f,.17f));
+            int cut=look[runner,1],pattern=look[runner,2];
+            Color kit=cloth[look[runner,5]],accent=cloth[look[runner,6]];
+            Color hair=tonesHair[look[runner,4]],skin=tonesSkin[look[runner,3]];
+            float width=look[runner,0]==0?.41f:.47f;
+            Shirt(width,kit,accent,pattern);
+            var tights=new Color(.067f,.11f,.17f);
+            Body(PrimitiveType.Cylinder,new Vector3(0,1.586f,0),new Vector3(.135f,.068f,.135f),skin);
+            Body(PrimitiveType.Sphere,new Vector3(0,1.692f,-.072f),new Vector3(.228f,.235f,.167f),hair);
+            Body(PrimitiveType.Sphere,new Vector3(0,.96f,0),new Vector3(.39f,.245f,.278f),new Color(.06f,.11f,.17f));
             Body(PrimitiveType.Sphere,new Vector3(0,1.7f,0),new Vector3(.26f,.32f,.27f),skin);
             Body(PrimitiveType.Sphere,new Vector3(0,1.77f,-.025f),new Vector3(.28f,.22f,.28f),hair);
             Body(PrimitiveType.Sphere,new Vector3(0,1.745f,0),new Vector3(.293f,.065f,.303f),kit);
-            if(runner%2==0)Body(PrimitiveType.Sphere,new Vector3(0,runner==0?1.64f:1.82f,-.17f),new Vector3(.12f,runner==0?.32f:.14f,.145f),hair);
-            Body(PrimitiveType.Cube,new Vector3(0,1.31f,-.151f),new Vector3(.215f,.15f,.016f),Color.white);
+            if(cut!=1)Body(PrimitiveType.Sphere,new Vector3(0,cut==0?1.64f:1.82f,-.17f),new Vector3(.12f,cut==0?.32f:.14f,.145f),hair);
             for(int i=0;i<2;i++){
                 float sign=i==0?-1:1;
-                legs[i]=Limb(new Vector3(sign*.105f,.94f,0),.44f,.166f);
-                arms[i]=Limb(new Vector3(sign*.265f,1.49f,0),.31f,.117f);
+                legs[i]=Limb(new Vector3(sign*.105f,.94f,0),.44f,.166f,tights);
+                arms[i]=Limb(new Vector3(sign*.222f,1.49f,0),.31f,.117f,skin);
                 var knee=new Vector3(sign*.105f,.50f,0);
-                knees[i]=Limb(knee,.426f,.128f);
+                knees[i]=Limb(knee,.426f,.128f,tights);
                 knees[i].SetParent(legs[i],true);
-                var elbow=new Vector3(sign*.265f,1.18f,0);
-                elbows[i]=Limb(elbow,.282f,.102f);
+                var elbow=new Vector3(sign*.222f,1.18f,0);
+                elbows[i]=Limb(elbow,.282f,.102f,skin);
                 elbows[i].SetParent(arms[i],true);
                 Body(PrimitiveType.Sphere,elbow-Vector3.up*.326f,new Vector3(.092f,.148f,.108f),skin).SetParent(elbows[i],true);
-                var shoe=Body(PrimitiveType.Sphere,new Vector3(sign*.105f,.068f,.048f),new Vector3(.177f,.135f,.32f),kit);
+                var shoe=Body(PrimitiveType.Sphere,new Vector3(sign*.105f,.068f,.048f),new Vector3(.177f,.135f,.32f),cloth[look[runner,7]]);
                 shoe.SetParent(knees[i],true);
-                var sleeve=Body(PrimitiveType.Capsule,new Vector3(sign*.265f,1.39f,0),new Vector3(.15f,.155f,.15f),kit);
+                Body(PrimitiveType.Sphere,new Vector3(sign*.105f,.034f,.062f),new Vector3(.171f,.062f,.328f),Color.white).SetParent(knees[i],true);
+                Body(PrimitiveType.Cylinder,knee-Vector3.up*.348f,new Vector3(.113f,.059f,.123f),accent).SetParent(knees[i],true);
+                Body(PrimitiveType.Sphere,knee,new Vector3(.13f,.138f,.14f),tights).SetParent(knees[i],true);
+                Body(PrimitiveType.Sphere,elbow,new Vector3(.097f,.1f,.103f),skin).SetParent(elbows[i],true);
+                Body(PrimitiveType.Sphere,new Vector3(sign*.124f,1.69f,0),new Vector3(.048f,.07f,.04f),skin);
+
+                var sleeve=Body(PrimitiveType.Capsule,new Vector3(sign*.222f,1.39f,0),new Vector3(.152f,.136f,.15f),pattern==2?accent:kit);
                 sleeve.SetParent(arms[i],true);
             }
             Place();
@@ -147,12 +166,6 @@ namespace Azimut {
             obj.transform.localScale=scale;obj.GetComponent<Renderer>().sharedMaterial=land.Paint(color);
             Destroy(obj.GetComponent<Collider>());
             return obj.transform;
-        }
-        Transform Limb(Vector3 pivot,float length,float width){
-            var joint=new GameObject("Joint").transform;
-            joint.SetParent(athlete,false);joint.localPosition=pivot;
-            var part=Body(PrimitiveType.Capsule,pivot-Vector3.up*length/2,new Vector3(width,length/2,width),new Color(.06f,.11f,.17f));
-            part.SetParent(joint,true);return joint;
         }
         void Place(){
             var p=land.World(race.Position)+Vector3.up*(float)race.Lift;
@@ -173,6 +186,10 @@ namespace Azimut {
                 elbows[i].localRotation=Quaternion.Euler(-14-68*stride,0,0);
                 phase+=Mathf.PI;
             }
+            if(wardrobe){
+                var view=rot*Quaternion.Euler(0,24,0);
+                eye.transform.SetPositionAndRotation(p+Vector3.up*1.14f-view*Vector3.forward*1.76f- view*Vector3.right*.68f,view*Quaternion.Euler(6,0,0));return;
+            }
             bool chase=third||!running;
             float back=0;
             if(chase)for(float t=.25f;t<=4;t+=.25f){
@@ -185,37 +202,49 @@ namespace Azimut {
         }
         static int Held(KeyCode a,KeyCode b){return Input.GetKey(a)||Input.GetKey(b)?1:0;}
         void Lock(bool active){
+            ResetPad();active=active&&!panel;
             Cursor.lockState=active?CursorLockMode.Locked:CursorLockMode.None;
             Cursor.visible=!active;
         }
+        int splitPage;
         void OnApplicationFocus(bool focus){if(!focus&&running){paused=true;Lock(false);}}
         void Update(){
-            Conditions();
+            PollPair();Conditions();
+            if(playback&&playing){
+                cursorTime=Math.Min(EndTime,cursorTime+Time.unscaledDeltaTime*8);
+                if(cursorTime>=EndTime)playing=false;
+            }
             if(!running)return;
             if(Input.GetKeyDown(KeyCode.P)||Input.GetKeyDown(KeyCode.Escape)){
                 paused=!paused;Lock(!paused);
             }
             if(paused)return;
             float dt=Mathf.Min(Time.unscaledDeltaTime,1f);
+            if(countdown>0){countdown=Mathf.Max(0,countdown-dt);return;}
+            if(Input.GetKeyDown(KeyCode.F2)){panel=!panel;Lock(true);}
             if(Input.GetKeyDown(KeyCode.V))third=!third;
+            if(Input.GetKeyDown(KeyCode.H))ChangeMap();
             if(Input.GetKeyDown(KeyCode.M))expanded=!expanded;
             if(Input.GetKeyDown(KeyCode.R))autoRun=!autoRun;
             if(Input.GetKeyDown(KeyCode.C))race.Paper=0;
-            race.Paper=Race.Wrap(race.Paper+dt*117*((Input.GetKey(KeyCode.X)?1:0)-(Input.GetKey(KeyCode.Z)?1:0)));
-            race.Heading=Race.Wrap(race.Heading+Input.GetAxisRaw("Mouse X")*2.6f+
-                dt*110*((Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0)));
-            pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.3f,-58,58);
-            int reverse=Held(KeyCode.S,KeyCode.DownArrow);
+            race.Paper=Race.Wrap(race.Paper+dt*117*(padMap+(Input.GetKey(KeyCode.X)?1:0)-(Input.GetKey(KeyCode.Z)?1:0)));
+            race.Heading=Race.Wrap(race.Heading+(panel?0:Input.GetAxisRaw("Mouse X")*2.6f)+
+                dt*110*(padTurn+(Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0)));
+            pitch=Mathf.Clamp(pitch-(panel?0:Input.GetAxisRaw("Mouse Y")*2.3f),-58,58);
+            int reverse=padForward<0?1:Held(KeyCode.S,KeyCode.DownArrow);
             if(reverse!=0)autoRun=false;
             if(Input.GetKeyDown(KeyCode.Space))race.Jump();
             double previous=race.Distance;
-            race.Step(dt,(autoRun?1:Held(KeyCode.W,KeyCode.UpArrow))-reverse,
-                (Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),Held(KeyCode.LeftShift,KeyCode.RightShift)!=0);
+            race.Step(dt,(autoRun||padForward>0?1:Held(KeyCode.W,KeyCode.UpArrow))-reverse,
+                padSide+(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),Held(KeyCode.LeftShift,KeyCode.RightShift)!=0);
+            MoveField();
             speed=dt>0?(float)(race.Distance-previous)/dt:0;
             runBlend=Mathf.MoveTowards(runBlend,race.Distance>previous?1:0,dt*9);
-            if(Input.GetKeyDown(KeyCode.E)){
+            bool mark=padPunch||Input.GetKeyDown(KeyCode.E);ResetPad();
+            if(mark){
                 int code=race.Next+30;
                 PunchResult result=race.Punch();
+                if(result==PunchResult.Recorded||result==PunchResult.Finish)station.Play();
                 notice=result==PunchResult.Recorded?"КП "+code+" отмечен":result==PunchResult.Wrong?"Другой пункт":"Подойдите на 4 м";
                 noticeUntil=Time.time+2;
                 if(race.Finished){running=false;race.Paper=0;Lock(false);Record();Archive();}
@@ -244,7 +273,7 @@ namespace Azimut {
         }
         void DrawChart(){
             float span=expanded?Mathf.Min(Screen.width*.92f,Screen.height*.8f):Mathf.Min(Screen.width*.37f,Screen.height*.56f);
-            var center=expanded?new Vector2(Screen.width/2f,Screen.height*.48f):new Vector2(Screen.width-span/2-18,Screen.height-span/2-18);
+            var center=expanded?new Vector2(Screen.width/2f,Screen.height*.48f):new Vector2(Screen.width-span/2-18,mapMode==0?span/2+14:Screen.height-span/2-18);
             if(race.Finished||(!running&&!paused)){
                 float available=Screen.width-440*Mathf.Min(1,Screen.height/580f);
                 span=Mathf.Min(available-26,Screen.height*.84f);
@@ -260,12 +289,7 @@ namespace Azimut {
             if(editing)PlanClick(center,s);
             Point[] list=editing?draft.ToArray():race.Map.Controls;
             if(race.Finished&&Event.current.type==EventType.Repaint){
-                var from=Paper(race.Track[0],center,s);
-                for(int k=1;k<race.Track.Count;k++){
-                    var to=Paper(race.Track[k],center,s);
-                    if((to-from).sqrMagnitude<3&&k<race.Track.Count-1)continue;
-                    Line(from,to,new Color(.02f,.43f,.57f,.9f),3);from=to;
-                }
+                TrackLine(center,s);
             }
             float r=s*.02f;
             if(editing&&list.Length>0){
@@ -308,7 +332,7 @@ namespace Azimut {
         }
         string result="";
         void Record(){
-            string key="best."+race.Map.Code+"."+weather+"."+gps;
+            string key="best."+race.Map.Code+"."+weather+"."+gps+(season==0&&lightMode==0?"":"."+season+"."+lightMode);
             float best=PlayerPrefs.GetFloat(key,0);
             if(best<=0||race.Time<best){
                 best=(float)race.Time;PlayerPrefs.SetFloat(key,best);PlayerPrefs.Save();
@@ -328,33 +352,50 @@ namespace Azimut {
             if(!running||paused){
                 float scale=Mathf.Min(1,Screen.height/580f);
                 GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-                GUI.Box(new Rect(22,12,400,554),"");
+                var menuTint=GUI.color;GUI.color=new Color(.025f,.075f,.09f,.76f);
+                GUI.DrawTexture(new Rect(22,12,400,554),Texture2D.whiteTexture);GUI.color=menuTint;
                 GUILayout.BeginArea(new Rect(42,22,360,534));
-                GUILayout.Label("АЗИМУТ  /  UNITY",title);
-                if(editing)PlanPanel();
+                GUILayout.Label("АЗИМУТ",title);
+                if(pairPanel)PairPanel();
+                else if(library)LibraryPanel();
+                else if(importing)ImportPanel();
+                else if(wardrobe)WardrobePanel();
+                else if(options)OptionsPanel();
+                else if(editing)PlanPanel();
                 else if(catalog)Catalog();
                 else if(history)HistoryPanel();
+                else if(playback)PlaybackPanel();
+                else if(showRanking)Ranking();
                 else if(race.Finished){
                     GUILayout.Label("Финиш   "+Clock(race.Time)+"   "+(int)race.Distance+" м",text);
                     GUILayout.Label((race.Map.Custom?"Своя · "+race.Map.Count+" КП":race.Map.Code)+"   ·   "+(int)race.Map.Length+" м по прямой",text);
-                    GUILayout.Label(result,text);
+                    GUILayout.Label(result+(peerNotice==""?"":" · "+peerNotice),text);
                     GUILayout.Label("Бирюзовая линия — ваш путь",text);
-                    double last=0,metres=0;
-                    for(int i=0;i<race.Splits.Count;i++){
+                    int pageCount=(race.Splits.Count+10)/11;
+                    if(splitPage>=pageCount)splitPage=0;
+                    if(pageCount>1&&GUILayout.Button("Перегоны   "+(splitPage+1)+" / "+pageCount+"   ›",button))splitPage=(splitPage+1)%pageCount;
+                    int first=splitPage*11;
+                    double last=first==0?0:race.Splits[first-1],metres=first==0?0:race.SplitMetres[first-1];
+                    for(int i=first;i<Math.Min(first+11,race.Splits.Count);i++){
                         GUILayout.Label((i==race.Map.Count?"Финиш":"КП "+(31+i))+"    "+Clock(race.Splits[i]-last)+"     "+(int)(race.SplitMetres[i]-metres)+" м",text,GUILayout.Height(23));
                         metres=race.SplitMetres[i];
                         last=race.Splits[i];
                     }
-                    if(GUILayout.Button("К выбору дистанции",button)){race=new Race(race.Map);Place();}
+                    GUILayout.BeginHorizontal();
+                    if(race.TrackTimes.Count>0&&GUILayout.Button("Повтор",button)){playback=true;SelectLeg(-1);}
+                    if(field.Length>0&&GUILayout.Button("Протокол",button))showRanking=true;
+                    GUILayout.EndHorizontal();
+                    if(GUILayout.Button("К выбору дистанции",button)){Disconnect();ClearField();race=new Race(race.Map);Place();}
                 }else{
                     if(!paused){
                         GUILayout.BeginHorizontal();
-                        if(GUILayout.Button("Готовые · 12",button,GUILayout.Height(35))){catalogForest=race.Map.Forest;catalog=true;}
+                        if(GUILayout.Button("Готовые",button,GUILayout.Height(35))){catalogForest=race.Map.Forest;catalog=true;}
+                        if(GUILayout.Button("Мои трассы",button,GUILayout.Height(35)))OpenLibrary();
                         if(GUILayout.Button(race.Map.Forest?"Классика · лес   ›":"Спринт · город   ›",button,GUILayout.Height(35)))Load(!race.Map.Forest);
                         GUILayout.EndHorizontal();
                         var map=race.Map;
                         if(map.Custom){
-                            if(GUILayout.Button("Вернуться к исходной карте",button))Load(Course.Decode(map.BaseCode));
+                            if(GUILayout.Button(map.Imported?"К встроенной карте":"Вернуться к исходной карте",button))Load(map.Imported?new Course(map.Forest):Course.Decode(map.BaseCode));
                         }else{
                         if(GUILayout.Button("Схема · "+map.Layout+"   ›",button))
                             Load(new Course(map.Forest,map.Count,map.Seed,map.Separate,(map.Style+1)%4));
@@ -372,29 +413,37 @@ namespace Azimut {
                         }
                         GUILayout.EndHorizontal();
                         }
-                        if(GUILayout.Button("Своя дистанция   ·   Редактор",button)){page=0;StartPlan();}
+                        GUILayout.BeginHorizontal();
+                        if(GUILayout.Button("Редактор · 1–30 КП",button)){page=0;StartPlan();}
+                        if(GUILayout.Button("Импорт карты",button)){importMessage="";importing=true;}
+                        GUILayout.EndHorizontal();
                         GUILayout.Label(warning!=""?warning:(race.Map.Custom?"Своя · "+race.Map.Count+" КП":race.Map.Code)+"   ·   "+(race.Map.Length/1000).ToString("0.00")+" км по прямой",text);
                         if(GUILayout.Button("Бегун · "+names[runner]+"   ›",button,GUILayout.Height(32))){
-                            runner=(runner+1)%names.Length;Dress();
+                            wardrobe=true;Place();
                         }
-                        if(GUILayout.Button("Погода · "+skies[weather]+"   ›",button))weather=(weather+1)%skies.Length;
+                        if(GUILayout.Button("Условия и старт · "+seasons[season]+" · "+lighting[lightMode]+" ›",button))options=true;
                         GUILayout.BeginHorizontal();
                         if(GUILayout.Button("Мои забеги",button))OpenHistory();
                         if(GUILayout.Button(gps?"С GPS":"Карта и компас",button))gps=!gps;
                         GUILayout.EndHorizontal();
+                        GUILayout.BeginHorizontal();
                         if(GUILayout.Button(third?"От третьего лица":"От первого лица",button))third=!third;
+                        if(!map.Custom&&!map.Imported&&GUILayout.Button(pairEnabled?"Сеть · вкл":"Сеть · 2 ПК",button))pairPanel=true;
+                        GUILayout.EndHorizontal();
                     }
-                    GUILayout.Label("WASD / стрелки — бег   ·   Shift — быстрее\nМышь — обзор   ·   R — автобег\nZ / X — вращать карту   ·   C — север\nM — увеличить   ·   V — камера\nПробел — прыжок   ·   E — отметка до 4 м\nP — пауза",text);
+                    GUILayout.Label("WASD / стрелки — бег   ·   Shift — быстрее\nМышь — обзор   ·   R — автобег\nZ / X — вращать карту   ·   C — север\nM — увеличить   ·   V — камера\nПробел — прыжок   ·   E — отметка до 4 м\nP — пауза   ·   F2 — кнопки",text);
                     if(GUILayout.Button(paused?"Продолжить":"На старт",button,GUILayout.Height(39))){
-                        if(!paused){race.Paper=0;autoRun=false;expanded=false;pitch=0;noticeUntil=0;}
+                        if(!paused){splitPage=0;StartField();JoinPair();race.Paper=0;autoRun=false;expanded=false;pitch=0;noticeUntil=0;}
                         paused=false;running=true;Lock(true);Place();
                     }
-                    if(paused&&GUILayout.Button("Прервать забег",button)){paused=running=false;race=new Race(race.Map);Place();}
+                    if(paused&&GUILayout.Button("Прервать забег",button)){Disconnect();ClearField();paused=running=false;race=new Race(race.Map);Place();}
                 }
                 GUILayout.EndArea();GUI.matrix=Matrix4x4.identity;
-                if(editing||!catalog&&!history&&!paused&&Screen.width>420*scale+Screen.height*.6f)DrawChart();
+                if(editing||!pairPanel&&!library&&!importing&&!wardrobe&&!options&&!catalog&&!history&&!paused&&Screen.width>420*scale+Screen.height*.6f)DrawChart();
                 return;
             }
+            if(countdown>0)GUI.Box(new Rect(Screen.width/2-85,Screen.height/2-24,170,48),"Старт через "+Mathf.CeilToInt(countdown));
+            if(peerNotice!="")GUI.Box(new Rect(15,148,275,32),peerNotice);
             string clue=race.Map.Descriptions[race.Next];
             GUI.Box(new Rect(15,15,275,clue==null?104:127),"");
             if(clue!=null)GUI.Label(new Rect(26,107,260,27),clue,text);
@@ -421,7 +470,8 @@ namespace Azimut {
                 if(screen.z>.1f)GUI.Box(new Rect(screen.x-22,Screen.height-screen.y-14,44,28),
                     i==race.Map.Controls.Length-1?"Ф":(30+i).ToString());
             }
-            DrawChart();
+            if(mapMode!=2||expanded)DrawChart();
+            if(panel&&countdown<=0)Pad();
             if(race.InRange||noticeUntil>Time.time)
                 GUI.Box(new Rect(middle-145,120,290,38),race.InRange?"E (У) — отметиться":notice);
         }

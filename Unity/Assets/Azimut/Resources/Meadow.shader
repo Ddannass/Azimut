@@ -12,7 +12,7 @@ Shader "Azimut/Meadow" {
  #pragma multi_compile_fragment _ _SHADOWS_SOFT
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
- float _Wind;
+ float _Wind,_Season;
  struct V {float4 pos:SV_POSITION; half3 tint:COLOR; float3 world:TEXCOORD0;};
  V vert(float4 p:POSITION,half4 color:COLOR){
      V o;
@@ -23,6 +23,8 @@ Shader "Azimut/Meadow" {
      w.x+=sin(w.x*.61+w.z*.82+_Wind*2.35)*.045*color.a;
      o.world=w;o.pos=TransformWorldToHClip(w);
      o.tint=color.rgb*color.rgb;
+     if(_Season==1)o.tint*=half3(1.45,.74,.5);
+     if(_Season==2)o.tint=lerp(o.tint,half3(.66,.75,.88),.86);
      return o;
  }
  half4 frag(V i):SV_Target{
