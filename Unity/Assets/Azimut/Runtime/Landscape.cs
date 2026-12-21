@@ -172,13 +172,38 @@ namespace Azimut {
                 }
                 Flush();
             }
+            var white=FlagHalf(true);
+            var orange=FlagHalf(false);
+            var pole=Primitive(PrimitiveType.Cylinder);
             for(int i=1;i<course.Controls.Length;i++){
                 var pos=World(course.Controls[i]);
-                Stamp(cube,Color.black,pos+Vector3.up*.83f,new Vector3(.06f,1.66f,.06f));
-                Stamp(cube,Color.white,pos+Vector3.up*1.26f,new Vector3(.72f,.34f,.72f));
-                Stamp(cube,RGB(255,77,0),pos+Vector3.up*.92f,new Vector3(.72f,.34f,.72f));
-                Stamp(cube,RGB(223,35,22),pos+Vector3.up*1.56f,new Vector3(.25f,.14f,.22f));
+                Stamp(pole,RGB(56,58,56),pos+Vector3.up*.71f,new Vector3(.038f,.75f,.038f));
+                Stamp(white,Color.white,pos,Vector3.one);
+                Stamp(orange,RGB(255,108,5),pos,Vector3.one);
+                Stamp(cube,RGB(41,43,47),pos+Vector3.up*1.48f,new Vector3(.26f,.09f,.16f));
+                Stamp(cube,RGB(219,42,18),pos+Vector3.up*1.54f,new Vector3(.24f,.048f,.15f));
+                Stamp(pole,Color.black,pos+Vector3.up*1.568f,new Vector3(.065f,.005f,.065f));
             }
+        }
+        // Three open cloth panels with a white upper-left triangle viewed from outside.
+        Mesh FlagHalf(bool white){
+            const float side=.49f;
+            var mesh=Keep(new Mesh());
+            var verts=new List<Vector3>();var indices=new List<int>();
+            for(int i=0;i<3;i++){
+                Vector3 a=Quaternion.Euler(0,120*i-60,0)*Vector3.forward*(side/Mathf.Sqrt(3))+Vector3.up*.82f;
+                Vector3 b=Quaternion.Euler(0,120*i+60,0)*Vector3.forward*(side/Mathf.Sqrt(3))+Vector3.up*.82f;
+                Vector3 c=b+Vector3.up*side,d=a+Vector3.up*side;
+                int k=verts.Count;
+                verts.AddRange(white?new[]{b,c,d}:new[]{a,b,d});
+                indices.AddRange(new[]{k,k+1,k+2,k+2,k+1,k});
+            }
+            mesh.SetVertices(verts);mesh.SetTriangles(indices,0);
+            var normals=new Vector3[9];
+            for(int j=0;j<9;j++)normals[j]=(Quaternion.Euler(0,120*(j/3),0)*Vector3.forward+Vector3.up*1.6f).normalized;
+            mesh.normals=normals;
+            return mesh;
         }
     }
 }
+

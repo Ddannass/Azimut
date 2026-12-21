@@ -79,6 +79,14 @@ namespace Azimut {
         public int Next { get; private set; }
         public double Time, Distance, Heading, Paper, Energy=100;
         public readonly List<double> Splits=new List<double>();
+        const double JumpSpeed=3.65, Gravity=9.81;
+        double vertical;
+        public double Lift {get; private set;}
+        public bool Airborne {get{return Lift>0||vertical>0;}}
+        public bool Jump(){
+            if(Finished||Airborne||Energy<5)return false;
+            vertical=JumpSpeed;Energy-=5;return true;
+        }
         public bool Finished { get {return Next==Map.Controls.Length;} }
         public bool InRange {get{return !Finished && Position.Distance(Map.Controls[Next])<=4;}}
         public double North {get{return Wrap(-Heading);}}
@@ -97,6 +105,11 @@ namespace Azimut {
             for(int i=0;i<steps;i++){
                 double tick=dt/steps;
                 Time+=tick;
+                if(Airborne){
+                    Lift+=vertical*tick-.5*Gravity*tick*tick;
+                    vertical-=Gravity*tick;
+                    if(Lift<=0){Lift=0;vertical=0;}
+                }
                 bool fast=sprint&&Energy>1&&(forward!=0||right!=0);
                 Energy=Math.Min(100,Math.Max(0,Energy+tick*(fast?-5:sprint?0:3)));
                 var p=Position;

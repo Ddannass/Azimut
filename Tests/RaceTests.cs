@@ -36,6 +36,12 @@ class RaceTests {
     }
     static void Main(){
         foreach(int fps in new[]{5,15,30,60,120}){
+            Race jump=new Race(new Course(false));
+            Check(jump.Jump()&&!jump.Jump(),"Double jump");
+            jump.Step(.37,1,0,false);
+            Check(jump.Lift>.66&&jump.Lift<.69&&jump.Distance>0,"Apex");
+            jump.Step(.39,1,0,false);
+            Check(!jump.Airborne&&jump.Lift==0&&jump.Next==1&&jump.Jump(),"Ground and no automatic punch");
             Race pace=new Race(new Course(false));
             pace.Heading=0;
             for(int i=0;i<fps*10;i++)pace.Step(1.0/fps,1,0,false);

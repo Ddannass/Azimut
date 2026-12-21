@@ -20,9 +20,9 @@ namespace Azimut {
             string folder=Path.Combine(Application.persistentDataPath,"Checks");
             Directory.CreateDirectory(folder);
 
-            for(int i=0;i<2;i++){
-                string name=i==0?"Forest":"Sprint";
-                game.CheckCamera(i==0);
+            for(int i=0;i<3;i++){
+                string name=i==0?"Forest":i==1?"Sprint":"Flag";
+                if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
                 for(int f=0;f<10;f++)yield return null;
                 float start=Time.realtimeSinceStartup;
                 for(int f=0;f<60;f++)yield return null;
