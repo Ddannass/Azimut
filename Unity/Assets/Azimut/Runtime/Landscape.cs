@@ -94,19 +94,29 @@ namespace Azimut {
             for(int j=0;j<pixels;j++)for(int i=0;i<pixels;i++){
                 int k=j*pixels+i;
                 var p=new Point((i+.5)*course.Size/pixels,(j+.5)*course.Size/pixels);
-                bool path=course.OnRoad(p,course.Forest?2:6);
+                int road=course.RoadKind(p),cover=course.Cover(p);
+                bool path=road!=0;
                 heights[k]=(int)System.Math.Floor(course.Elevation(p)/3);
                 bool contour=(i>0&&heights[k-1]!=heights[k])||(j>0&&heights[k-pixels]!=heights[k]);
                 var ink=course.Forest?RGB(250,248,241):RGB(250,220,137);
+                if(cover==0)ink=RGB(255,215,94);
+                if(cover==2)ink=RGB(171,219,147);
+                if(cover==3)ink=RGB(74,169,96);
                 if(contour)ink=RGB(186,119,60);
-                if(path)ink=course.Forest?RGB(67,56,41):RGB(243,212,190);
+                if(path&&road!=3)ink=course.Forest?RGB(67,56,41):RGB(243,212,190);
+                if(course.Park(p)&&!path)ink=RGB(202,226,162);
+                if(road==4)ink=RGB(162,122,82);
                 map[k]=ink;
                 Color c=path?(course.Forest?RGB(148,117,84):RGB(102,106,108)):RGB(83,95,54);
+                if(road==4)c=RGB(176,143,98);
+                else if(course.Park(p)&&!path)c=RGB(102,131,62);
                 float patches=Mathf.PerlinNoise(i*.035f,j*.035f);
                 if(course.Forest){
                     float moss=Mathf.PerlinNoise(i*.013f,j*.013f);
                     float grit=Mathf.PerlinNoise(i*.29f,j*.29f);
                     if(!path)c=Color.Lerp(RGB(105,79,49),RGB(93,119,60),Mathf.SmoothStep(0,1,(moss-.27f)*2.3f));
+                    if(!path&&cover==0)c=Color.Lerp(RGB(142,154,71),RGB(185,162,85),moss);
+                    if(!path&&cover>1)c=Color.Lerp(c,RGB(51,85,40),cover==2?.45f:.76f);
                     if(!path&&course.OnRoad(p,2.1+grit*1.6))c=Color.Lerp(c,RGB(148,117,84),.55f);
                     c*=.77f+.46f*grit;
                 }
@@ -230,21 +240,24 @@ namespace Azimut {
             }
             int sectors=course.Forest?10:4;
             for(int i=0;i<sectors;i++)for(int j=0;j<sectors;j++){
-                for(int k=0;k<(course.Forest?135:45);k++){
+                for(int k=0;k<(course.Forest?(course.Style==0?135:215):45);k++){
                     var p=new Point((i+random.NextDouble())*course.Size/sectors,(j+random.NextDouble())*course.Size/sectors);
                     if(course.NearControl(p,6)||course.OnRoad(p,course.Forest?3:7)||course.Blocked(p,2))continue;
 
+                    int zone=course.Cover(p);
+                    if(zone==0||zone==1&&!course.Park(p)&&course.Style!=0&&random.Next(100)<48)continue;
                     int kind=random.Next(100);kind=kind<53?0:kind<79?1:2;
+                    if(course.Park(p))kind=1+kind%2;
                     float h=random.Next(75,181)*.1f;var pos=World(p);
                     float yaw=random.Next(90);
                     Stamp(timber,kind==2?pale:bark,pos,Vector3.one*h,yaw*4);
                     Stamp(crown,leaves[kind],pos-Vector3.up*.22f,new Vector3(h*.73f,h,h*.73f),yaw);
                     if(course.Forest){
-                        for(int g=0;g<3;g++){
+                        for(int g=0;g<(zone==3?6:3);g++){
                             var q=new Point(p.X+random.Next(-5,6),p.Z+random.Next(-5,6));
                             if(course.OnRoad(q,2)||course.NearControl(q,3))continue;
-                            float height=random.Next(22,79)*.01f;
-                            Stamp(grass,leaves[3],World(q)-Vector3.up*.08f,new Vector3(1.3f,height,1.3f),random.Next(90));
+                            float height=random.Next(22,79)*.01f*(zone==3?2.45f:zone==2?1.6f:1);
+                            Stamp(grass,leaves[3],World(q)-Vector3.up*.08f,new Vector3(zone>1?2.3f:1.3f,height,zone>1?2.3f:1.3f),random.Next(90));
                         }
                     }
                 }

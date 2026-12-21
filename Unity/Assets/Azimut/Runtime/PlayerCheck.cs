@@ -20,9 +20,9 @@ namespace Azimut {
             string folder=Path.Combine(Application.persistentDataPath,"Checks");
             Directory.CreateDirectory(folder);
 
-            for(int i=0;i<11;i++){
-                string name=i==0?"Forest":i==1?"Sprint":i==2?"Flag":i==3?"Run":i==4?"Menu":i==5?"Clear":i==6?"Cloud":i==7?"Fog":i==8?"Rain":i==9?"Gate":"Result";
-                if(i==9)game.CheckGate();else if(i==10)game.CheckResult();else if(i>=5)game.CheckSky(i-5);else if(i==4)game.CheckMenu();else if(i==3)game.CheckRun();else if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
+            for(int i=0;i<14;i++){
+                string name=i==0?"Forest":i==1?"Sprint":i==2?"Flag":i==3?"Run":i==4?"Menu":i==5?"Clear":i==6?"Cloud":i==7?"Fog":i==8?"Rain":i==9?"Gate":i==10?"Result":i==11?"Ring":i==12?"Zigzag":"Parks";
+                if(i>10)game.CheckLayout(i==11?1:i==12?3:0);else if(i==9)game.CheckGate();else if(i==10)game.CheckResult();else if(i>=5)game.CheckSky(i-5);else if(i==4)game.CheckMenu();else if(i==3)game.CheckRun();else if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
                 for(int f=0;f<10;f++)yield return null;
                 float start=Time.realtimeSinceStartup;
                 int frames=i==3?180:60;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Collections.Generic;
 
@@ -30,8 +30,11 @@ namespace Azimut {
         public readonly int[] Roads;
         public readonly int Seed;
         public readonly bool Separate;
+        public readonly int Style;
+        public readonly string[] Descriptions;
+        public string Layout {get{return new[]{"Исходная","Кольцо","Две петли","Зигзаг"}[Style];}}
         public int Count { get{return Controls.Length-2;} }
-        public string Code { get{return (Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"");} }
+        public string Code { get{return (Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"")+(Style==0?"":"ABC"[Style-1].ToString());} }
         public double Length { get{
             double length=0;
             for(int i=1;i<Controls.Length;i++)length+=Controls[i-1].Distance(Controls[i]);
@@ -39,14 +42,17 @@ namespace Azimut {
         }}
         public static Course Decode(string input){
             string code=(input??"").Trim().ToUpperInvariant();
+            string original=code;
+            int style=code.Length>=9?"ABC".IndexOf(code[code.Length-1])+1:0;
+            if(style>0)code=code.Substring(0,code.Length-1);
             bool separate=code.Length==9&&code[8]=='D';
             if(separate)code=code.Substring(0,8);
             int count,seed;
             if(code.Length!=8||(code[0]!='S'&&code[0]!='F')||code[3]!='-'||
                !int.TryParse(code.Substring(1,2),out count)||!int.TryParse(code.Substring(4),out seed)||
                count<6||count>12||count%2!=0||seed<0||(seed==0&&count!=8))return null;
-            var map=new Course(code[0]=='F',count,seed,separate);
-            return map.Code==code+(separate?"D":"")?map:null;
+            var map=new Course(code[0]=='F',count,seed,separate,style);
+            return map.Code==original?map:null;
         }
         Point[] Generate(int count){
             var random=new Random(Seed*31+(Forest?1:0));
@@ -57,18 +63,44 @@ namespace Azimut {
             for(int i=0;i<=count;i++){
                 double angle=offset+direction*(i+.36*(random.NextDouble()-.5))*2*Math.PI/(count+1);
                 double radius=i==0?.39:.18+.26*random.NextDouble();
-                points[i]=new Point(Math.Round(Size*(.5+radius*Math.Cos(angle))),Math.Round(Size*(.5+radius*Math.Sin(angle))));
+                double x=radius*Math.Cos(angle),z=radius*Math.Sin(angle);
+                if(Style==1){
+                    radius=(i%3==1?.22:.36)+random.NextDouble()*.07;
+                    x=radius*Math.Cos(angle);z=radius*Math.Sin(angle);
+                }
+                if(Style==2){
+                    double a=(i+.23)*2*Math.PI/(count+1);
+                    x=.40*Math.Sin(a);z=.31*Math.Sin(2*a);
+                }
+                if(Style==3){
+                    double a=(double)i/count;
+                    x=.39*Math.Cos(a*2*Math.PI);
+                    z=(i<=count/2?1:-1)*(.13+.20*(i%2)+.07*random.NextDouble());
+                }
+                if(Style>=2){
+                    double turn=offset;
+                    double u=x*Math.Cos(turn)-z*Math.Sin(turn);
+                    z=x*Math.Sin(turn)+z*Math.Cos(turn);x=u*direction;
+                    double fit=Math.Max(1,Math.Max(Math.Abs(x),Math.Abs(z))/.436);
+                    x/=fit;z/=fit;
+                }
+                points[i]=new Point(Math.Round(Size*(.5+x)),Math.Round(Size*(.5+z)));
             }
             points[count+1]=points[0];
             return points;
         }
-        public Course(bool forest,int count=8,int seed=0,bool separate=false) {
+        public Course(bool forest,int count=8,int seed=0,bool separate=false,int style=0) {
+            if(style<0||style>3)throw new ArgumentOutOfRangeException();Style=style;
             if(count<6||count>12||count%2!=0||seed<0||seed>9999||(seed==0&&count!=8))throw new ArgumentOutOfRangeException();
             Seed=seed;
             Forest=forest;
             Size=forest?1200:500;
             Roads=forest?new[]{160,390,600,805,1040}:new[]{50,150,250,350,450};
-            Controls=seed!=0?Generate(count):forest?new[]{
+            if(Style!=0){
+                if(Forest)Roads=Style==3?new[]{243,925}:new[]{175,560,1010};
+                Network();
+            }
+            Controls=seed!=0||Style!=0?Generate(count):forest?new[]{
                 new Point(600,140),new Point(385,345),new Point(170,614),new Point(410,960),
                 new Point(748,1065),new Point(975,868),new Point(810,625),new Point(1040,375),
                 new Point(679,263),new Point(600,140)
@@ -77,6 +109,8 @@ namespace Azimut {
                 new Point(302,445),new Point(446,347),new Point(344,262),new Point(445,140),
                 new Point(277,100),new Point(250,50)
             };
+            Descriptions=new string[count+2];
+            if(Style>0&&Forest)SetFeatures();
             var rng=new Random(731+Seed*17);
             if(forest) {
                 for(int i=0;i<165;i++){
@@ -88,11 +122,53 @@ namespace Azimut {
                 for(int a=0;a<5;a++)for(int b=0;b<5;b++)
                     foreach(int x in new[]{24,76})foreach(int z in new[]{24,76}) {
                         var block=new Obstacle(a*100+x,b*100+z,rng.Next(24,33),rng.Next(24,33),rng.Next(8,21));
-                        if(rng.NextDouble()>.18 && !Array.Exists(Controls,p=>block.Contains(p,7))) Obstacles.Add(block);
+                        if(rng.NextDouble()>.18 && !Park(new Point(block.X,block.Z)) && !Array.Exists(Controls,p=>block.Contains(p,7))) Obstacles.Add(block);
                     }
             }
             Separate=separate;
             if(separate)Controls[Count+1]=FinishSite();
+        }
+        bool Boundary(Point p){
+            int zone=Cover(p);
+            for(int i=0;i<4;i++){
+                double a=i*Math.PI*.5;
+                int next=Cover(new Point(p.X+5*Math.Cos(a),p.Z+5*Math.Sin(a)));
+                if((next==0)!=(zone==0))return true;
+            }
+            return false;
+        }
+        void SetFeatures(){
+            for(int i=1;i<=Count;i++){
+                Point origin=Controls[i];
+                int choice=(i+Seed)%3;
+                for(int radius=0;radius<=48&&Descriptions[i]==null;radius+=3){
+                    for(int j=0;j<24;j++){
+                        double a=j*Math.PI/12;
+                        var p=new Point(Math.Round(origin.X+radius*Math.Cos(a)),Math.Round(origin.Z+radius*Math.Sin(a)));
+                        if(Blocked(p,24))continue;
+                        bool close=false;
+                        for(int k=0;k<=Count;k++)if(k!=i&&p.Distance(Controls[k])<82){close=true;break;}
+                        if(close)continue;
+                        if(choice==0){
+                            if(!Boundary(p)||OnRoad(p,4))continue;
+                            Descriptions[i]="Край поляны";
+                        }else if(choice==1){
+                            if(RoadKind(p)==0)continue;
+                            Descriptions[i]=RoadKind(p)==1?"Дорога":"Тропа";
+                        }else{
+                            var rock=new Point(p.X+7,p.Z);
+                            if(OnRoad(rock,6)||Blocked(rock,6))continue;
+                            Obstacles.Add(new Obstacle(rock.X,rock.Z,4,4,2.7));
+                            Descriptions[i]="Валун, западная сторона";
+                        }
+                        Controls[i]=p;break;
+                    }
+                }
+                if(Descriptions[i]==null){
+                    int kind=RoadKind(origin);
+                    Descriptions[i]=kind==1?"Дорога":kind>1?"Тропа":new[]{"Луг","Лес","Подлесок","Чаща"}[Cover(origin)];
+                }
+            }
         }
         // Choose a clear stretch of road after the map is built so switching
         // finish modes preserves all controls and buildings.
@@ -100,7 +176,7 @@ namespace Azimut {
             Point last=Controls[Count],best=last;
             double score=double.MaxValue;
             foreach(int z in Roads)for(int x=20;x<Size-19;x+=10){
-                var p=new Point(x,z);
+                var p=new Point(x,Across(z,x));
                 if(p.Distance(Controls[0])<Size*.17||NearControl(p,Size*.074)||Blocked(p,5))continue;
                 double cost=Math.Abs(last.Distance(p)-Size*.11);
                 for(int i=1;i<=Count;i++){
@@ -120,8 +196,104 @@ namespace Azimut {
             foreach(var b in Obstacles)if(b.Contains(p,pad))return true;
             return false;
         }
+        // Cover is shared by the paper map, scenery and running speed.
+        // 0 open, 1 runnable, 2 undergrowth, 3 dense.
+        readonly double[] canopy=new double[48*48];
+        byte[] tracks;
+        double Noise(double x,double z){
+            int i=(int)x,j=(int)z,k=j*48+i;
+            x-=i;z-=j;x=x*x*(3-2*x);z=z*z*(3-2*z);
+            return (canopy[k]*(1-x)+canopy[k+1]*x)*(1-z)+(canopy[k+48]*(1-x)+canopy[k+49]*x)*z;
+        }
+        public int Cover(Point p){
+            if(!Forest||Style==0)return 1;
+            double x=Math.Max(0,Math.Min(Size,p.X)),z=Math.Max(0,Math.Min(Size,p.Z));
+            double f=.66*Noise(x/125,z/125)+.25*Noise(14+x/49,z/49)+.09*Noise(x/27,z/27);
+            f+=Style==1?-.056:Style==3?.052:0;
+            return f<.32?0:f<.56?1:f<.68?2:3;
+        }
+        // Each metre stores a biased distance to the closest trail edge.
+        // The high bits record the path type and the dash phase on the chart.
+        void Mark(double x,double z,int type){
+            int cx=(int)Math.Round(x),cz=(int)Math.Round(z);
+            for(int j=Math.Max(0,cz-9);j<=Math.Min(Size,cz+9);j++)
+                for(int i=Math.Max(0,cx-9);i<=Math.Min(Size,cx+9);i++){
+                    double dx=i-x,dz=j-z;
+                    int d=(int)Math.Round(Math.Sqrt(dx*dx+dz*dz)*2)+(type==1?0:3);
+                    int k=j*(Size+1)+i;
+                    if(d<(tracks[k]&31))tracks[k]=(byte)(d+32*type);
+                }
+        }
+        double Across(int t,double x){
+            if(!Forest||Style==0)return t;
+            return t+65*Math.Sin(x/155+t+Seed%73)+18*Math.Sin(x/48+t*.3);
+        }
+        void Network(){
+            var rng=new Random(Seed*239+Style*953);
+            for(int i=0;i<canopy.Length;i++)canopy[i]=rng.NextDouble();
+            if(!Forest)return;
+            tracks=new byte[(Size+1)*(Size+1)];
+            for(int i=0;i<tracks.Length;i++)tracks[i]=31;
+            for(int t=0;t<=Size*2;t++){
+                double v=t*.5;
+                foreach(int axis in Roads)Mark(v,Across(axis,v),1);
+                Mark(288+82*Math.Sin(v/137+Seed%11)+.16*v,v,1);
+                Mark(1010-68*Math.Cos(v/100+Style)-.21*v,v,1);
+                double a=v*Math.PI/600;
+                int dash=t%20<13?2:3;
+                double radius=204+34*Math.Cos(3*a+Seed%17)+21*Math.Sin(5*a);
+                Mark(600+radius*Math.Cos(a)*1.48,600+radius*Math.Sin(a),dash);
+                double z=90+.85*v+42*Math.Sin(v/78+Style);
+                Mark(v,z,dash);
+                if(Style!=3)Mark(v,Size-z+27*Math.Sin(v/39),dash);
+                if(Style==2){
+                    Mark(228+153*Math.Cos(a),862+118*Math.Sin(a),dash);
+                    Mark(948+138*Math.Cos(a),282+149*Math.Sin(a),dash);
+                }
+            }
+        }
+        int Sample(Point p){
+            int x=(int)Math.Round(p.X),z=(int)Math.Round(p.Z);
+            return x<0||z<0||x>Size||z>Size?31:tracks[z*(Size+1)+x];
+        }
+        // One pedestrian park per east-west band, between the main streets.
+        public bool Park(Point p){
+            if(Forest||Style==0)return false;
+            int x=(int)Math.Round(p.X/100),z=(int)Math.Round(p.Z/100);
+            if(x<1||x>4||z<1||z>4)return false;
+            int column=1+((z*z+z*3+Seed+Style*7)%17)%4;
+            return column==x||(Style==3&&z%2==0&&x==1+(column+1)%4);
+        }
+        bool Alley(Point p,double half){
+            if(!Park(p))return false;
+            double x=p.X-100*Math.Round(p.X/100),z=p.Z-100*Math.Round(p.Z/100);
+            double width=half*.31;
+            int row=(int)Math.Round(p.Z/100),col=(int)Math.Round(p.X/100);
+            int kind=(row+Seed+(col%2)*2)%4;
+            if(kind==0)return Math.Abs(x-z)<width*1.41||Math.Abs(Math.Sqrt(x*x+z*z)-26)<width;
+            if(kind==1)return Math.Abs(z-16*Math.Sin(x*.07))<width*1.35 ||
+                (z>0&&Math.Abs(x+z*.43)<width);
+            if(kind==2)return Math.Abs(x+.46*z-8)<width ||
+                Math.Abs(z+14)<width||Math.Abs(z-21)<width;
+            return Math.Abs(x+z)<width*1.41||(z>0&&Math.Abs(x-z*.72)<width*1.24);
+        }
+        public int RoadKind(Point p){
+            if(!Forest&&Alley(p,6))return 4;
+            if(tracks==null)return OnRoad(p,Forest?2:6)?1:0;
+            int v=Sample(p);return (v&31)<=5?v>>5:0;
+        }
+        public double Pace(Point p){
+            int path=RoadKind(p);
+            if(path!=0)return path==1||path==4?1:.95;
+            if(!Forest)return .94;
+            int cover=Cover(p);
+            return cover==0?.97:cover==1?.86:cover==2?.67:.43;
+        }
+
         public double Trail(int t,double z) { return Forest?t+26*Math.Sin((z+Seed%300)/83+t*.13)+9*Math.Cos(z/36):t; }
         public bool OnRoad(Point p,double half) {
+            if(!Forest&&Alley(p,half))return true;
+            if(tracks!=null)return (Sample(p)&31)<=2*half+1;
             foreach(int t in Roads)if(Math.Abs(p.Z-t)<half||Math.Abs(p.X-Trail(t,p.Z))<half)return true;
             return false;
         }
@@ -177,7 +349,7 @@ namespace Azimut {
                 Energy=Math.Min(100,Math.Max(0,Energy+tick*(fast?-5:sprint?0:3)));
                 var p=Position;
                 double slope=Map.Elevation(new Point(p.X+dx,p.Z+dz))-Map.Elevation(p);
-                double factor=Map.OnRoad(p,Map.Forest?2:6)?1:Map.Forest?.86:.94;
+                double factor=Map.Pace(p);
                 double d=tick*(fast?8.2:6.25)*factor*Math.Max(.42,Math.Min(1.15,1-2*slope));
                 var x=new Point(p.X+d*dx,p.Z);
                 if(Map.Blocked(x,.4))x=p;

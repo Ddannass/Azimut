@@ -28,7 +28,7 @@ namespace Azimut {
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight=new Color(.54f,.59f,.65f);
             var sun=GameObject.Find("Sun").GetComponent<Light>();sun.shadowStrength=.74f;sun.intensity=.97f;sun.color=new Color(1,.944f,.825f);
-            InitSky();Load(true);
+            InitSky();Load(new Course(true,8,173,true,1));
             PlayerCheck.Begin(this);
         }
         internal void CheckFlag(){
@@ -37,7 +37,7 @@ namespace Azimut {
             race.Energy=62;Place();
         }
         internal void CheckCamera(bool forest){
-            if(race.Map.Forest!=forest)Load(forest);
+            if(race.Map.Forest!=forest)Load(new Course(forest));
             third=forest;running=true;expanded=false;paused=false;
             Place();
         }
@@ -70,13 +70,16 @@ namespace Azimut {
                 race=Race.ReadRun(memory,out weather,out gps,out runner);
             }
         }
+        internal void CheckLayout(int style){
+            Load(new Course(style!=0,style==1?8:10,style==1?173:825,true,style==0?3:style));CheckMenu();
+        }
         internal void CheckMenu(){running=false;autoRun=false;Place();}
         internal void CheckRun(){
-            Load(new Course(true,12,3421,true));CheckCamera(true);autoRun=true;
+            Load(new Course(true,12,3421,true,2));CheckCamera(true);autoRun=true;
         }
         internal double Travel {get{return race.Distance;}}
         string entry="",warning="";
-        void Load(bool forest){Load(new Course(forest,8,0,race!=null&&race.Map.Separate));}
+        void Load(bool forest){Load(new Course(forest,8,0,race!=null&&race.Map.Separate,race==null?1:race.Map.Style));}
         void Load(Course map){
             warning="";entry=map.Code;pitch=0;expanded=false;
             if(land!=null)land.Dispose();
@@ -218,11 +221,11 @@ namespace Azimut {
         }
         void DrawChart(){
             float span=expanded?Mathf.Min(Screen.width*.92f,Screen.height*.8f):Mathf.Min(Screen.width*.37f,Screen.height*.56f);
-            var center=expanded?new Vector2(Screen.width/2f,Screen.height*.55f):new Vector2(Screen.width-span/2-18,Screen.height-span/2-18);
-            if(race.Finished){
+            var center=expanded?new Vector2(Screen.width/2f,Screen.height*.48f):new Vector2(Screen.width-span/2-18,Screen.height-span/2-18);
+            if(race.Finished||(!running&&!paused)){
                 float available=Screen.width-440*Mathf.Min(1,Screen.height/580f);
-                span=Mathf.Min(available-26,Screen.height*.89f);
-                center=new Vector2(Screen.width-available*.5f,Screen.height*.5f);
+                span=Mathf.Min(available-26,Screen.height*.84f);
+                center=new Vector2(Screen.width-available*.5f,Screen.height*.47f);
             }
             var axis=Dir(race.Paper);
             float s=span/(Mathf.Abs(axis.x)+Mathf.Abs(axis.y));
@@ -257,6 +260,19 @@ namespace Azimut {
                 }else{
                     var old=text.normal.textColor;text.normal.textColor=Ink;
                     GUI.Label(new Rect(b.x+r,b.y-r-15,50,26),i.ToString(),text);text.normal.textColor=old;
+                }
+            }
+            if(race.Map.Forest&&race.Map.Style>0&&(!running||expanded)){
+                float top=center.y+span*.5f+3;
+                float left=center.x-span*.5f;
+                GUI.Box(new Rect(left,top,span,38),"");
+                var names=new[]{"Луг","Лес","Подлесок","Чаща"};
+                var shades=new Color32[]{new Color32(255,215,94,255),new Color32(250,248,241,255),new Color32(171,219,147,255),new Color32(74,169,96,255)};
+                var oldColor=GUI.color;
+                for(int k=0;k<4;k++){
+                    float x=left+8+span*k/4;
+                    GUI.color=shades[k];GUI.DrawTexture(new Rect(x,top+11,15,15),Texture2D.whiteTexture);
+                    GUI.color=oldColor;GUI.Label(new Rect(x+19,top+6,span/4-24,28),names[k],text);
                 }
             }
             if(gps&&running)Arrow(Paper(race.Position,center,s),race.Heading+race.Paper,new Color(1,.27f,0),12);
@@ -301,16 +317,18 @@ namespace Azimut {
                     if(GUILayout.Button("К выбору дистанции",button)){race=new Race(race.Map);Place();}
                 }else{
                     if(!paused){
-                        if(GUILayout.Button(race.Map.Forest?"Классика · лес   ›":"Спринт · город   ›",button,GUILayout.Height(46)))Load(!race.Map.Forest);
+                        if(GUILayout.Button(race.Map.Forest?"Классика · лес   ›":"Спринт · город   ›",button,GUILayout.Height(35)))Load(!race.Map.Forest);
                         var map=race.Map;
+                        if(GUILayout.Button("Схема · "+map.Layout+"   ›",button))
+                            Load(new Course(map.Forest,map.Count,map.Seed,map.Separate,(map.Style+1)%4));
                         GUILayout.BeginHorizontal();
-                        if(GUILayout.Button(map.Count+" КП   ›",button))Load(new Course(map.Forest,map.Count==12?6:map.Count+2,Math.Max(1,map.Seed),map.Separate));
-                        if(GUILayout.Button("Новая дистанция",button))Load(new Course(map.Forest,map.Count,1+(map.Seed+UnityEngine.Random.Range(0,9998))%9999,map.Separate));
+                        if(GUILayout.Button(map.Count+" КП   ›",button))Load(new Course(map.Forest,map.Count==12?6:map.Count+2,Math.Max(1,map.Seed),map.Separate,map.Style));
+                        if(GUILayout.Button("Новая дистанция",button))Load(new Course(map.Forest,map.Count,1+(map.Seed+UnityEngine.Random.Range(0,9998))%9999,map.Separate,map.Style));
                         GUILayout.EndHorizontal();
                         if(GUILayout.Button(map.Separate?"Старт и финиш в разных местах   ›":"Старт и финиш в одном месте   ›",button))
-                            Load(new Course(map.Forest,map.Count,map.Seed,!map.Separate));
+                            Load(new Course(map.Forest,map.Count,map.Seed,!map.Separate,map.Style));
                         GUILayout.BeginHorizontal();
-                        entry=GUILayout.TextField(entry,9,GUILayout.Width(116),GUILayout.Height(26));
+                        entry=GUILayout.TextField(entry,10,GUILayout.Width(125),GUILayout.Height(26));
                         if(GUILayout.Button("Открыть по коду",button)){
                             var selected=Course.Decode(entry);
                             if(selected==null)warning="Пример кода   F12-3421";else Load(selected);
@@ -329,7 +347,7 @@ namespace Azimut {
                     }
                     GUILayout.Label("WASD / стрелки — бег   ·   Shift — быстрее\nМышь — обзор   ·   R — автобег\nZ / X — вращать карту   ·   C — север\nM — увеличить   ·   V — камера\nПробел — прыжок   ·   E — отметка до 4 м\nP — пауза",text);
                     if(GUILayout.Button(paused?"Продолжить":"На старт",button,GUILayout.Height(48))){
-                        if(!paused){autoRun=false;expanded=false;pitch=0;noticeUntil=0;}
+                        if(!paused){race.Paper=0;autoRun=false;expanded=false;pitch=0;noticeUntil=0;}
                         paused=false;running=true;Lock(true);Place();
                     }
                     if(paused&&GUILayout.Button("Прервать забег",button)){paused=running=false;race=new Race(race.Map);Place();}
@@ -338,7 +356,9 @@ namespace Azimut {
                 if(!history&&!paused&&Screen.width>420*scale+Screen.height*.6f)DrawChart();
                 return;
             }
-            GUI.Box(new Rect(15,15,275,104),"");
+            string clue=race.Map.Descriptions[race.Next];
+            GUI.Box(new Rect(15,15,275,clue==null?104:127),"");
+            if(clue!=null)GUI.Label(new Rect(26,107,260,27),clue,text);
             GUI.Label(new Rect(26,22,260,90),Clock(race.Time)+"   ·   "+(int)race.Distance+" м  ·  "+speed.ToString("0.0")+" м/с\n"+
                 (race.Next==race.Map.Count+1?"Финиш":"КП "+race.Next+" / "+race.Map.Count+"   ·   код "+(30+race.Next))+"   ·   "+(int)race.Heading+"°",text);
             GUI.Label(new Rect(26,76,58,28),"Силы",text);

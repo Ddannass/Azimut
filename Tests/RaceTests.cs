@@ -61,11 +61,53 @@ class RaceTests {
             foreach(var p in map.Controls)Check(!map.Blocked(p,4),"Blocked control");
         }
         Console.WriteLine("1600 generated courses: PASS");
+        foreach(int style in new[]{1,2,3})
+        foreach(int count in new[]{6,8,10,12})
+        foreach(int seed in new[]{173,825}){
+            var m=new Course(true,count,seed,true,style);
+            var replay=Course.Decode(m.Code);
+            Check(replay!=null&&replay.Style==style&&m.Length==replay.Length,"Layout code");
+            Check(m.RoadKind(m.Controls[count+1])>0,"Separate finish");
+            for(int i=1;i<=count;i++)Check(!m.Blocked(m.Controls[i],4),"Blocked new course");
+            for(int x=5;x<1200;x+=17)for(int z=5;z<1200;z+=19){
+                var p=new Point(x,z);
+                Check(m.Cover(p)==replay.Cover(p)&&m.Pace(p)==replay.Pace(p),"Terrain replay");
+                if(m.RoadKind(p)==0&&m.Cover(p)==3)Check(m.Pace(p)<.5,"Thicket speed");
+            }
+        }
+        Console.WriteLine("24 new forest layouts and terrain replay: PASS");
         foreach(bool forest in new[]{false,true})
         foreach(bool separate in new[]{false,true})
-        foreach(int seed in new[]{0,3421}){
+        foreach(int variant in new[]{0,1,2,3,4}){
+            int seed=variant==0?0:3421,style=Math.Max(0,variant-1);
             int count=seed==0?8:forest?12:6;
-            Race r=new Race(new Course(forest,count,seed,separate));
+            Race r=new Race(new Course(forest,count,seed,separate,style));
+            if(forest&&style>0){
+                for(int i=1;i<=count;i++){
+                    var pin=r.Map.Controls[i];
+                    Check(!r.Map.Blocked(pin,4),"Blocked flag");
+                    string clue=r.Map.Descriptions[i];
+                    Check(!string.IsNullOrEmpty(clue),"Missing clue");
+                    if(clue.StartsWith("Валун"))Check(r.Map.Blocked(new Point(pin.X+7,pin.Z),0),"Missing rock");
+                    if(clue=="Дорога"||clue=="Тропа")Check(r.Map.RoadKind(pin)>0,"Missing path");
+                }
+                int[] cells=new int[6];
+                for(int x=0;x<1200;x+=5)for(int z=0;z<1200;z+=5){
+                    var point=new Point(x,z);
+                    int kind=r.Map.RoadKind(point);
+                    cells[kind==0?r.Map.Cover(point):kind==1?4:5]++;
+                }
+                foreach(int n in cells)Check(n>0,"Missing cover or path");
+                Check(r.Map.RoadKind(r.Map.Controls[count+1])>0||!separate,"Finish off road");
+            }
+            if(!forest&&style>0){
+                int alleys=0;
+                for(int x=0;x<500;x+=2)for(int z=0;z<500;z+=2){
+                    var point=new Point(x,z);
+                    if(r.Map.RoadKind(point)==4){Check(!r.Map.Blocked(point,.4),"Blocked park");alleys++;}
+                }
+                Check(alleys>0,"No park");
+            }
             Check(r.Punch()==(separate?PunchResult.TooFar:PunchResult.Wrong),"Premature finish");
             r.Paper=73;
             for(int i=0;i<8;i++){r.Heading=i*45;Check(r.North==Race.Wrap(-45*i)&&r.Paper==73,"Compass");}
