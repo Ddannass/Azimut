@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections.Generic;
 
 namespace Azimut {
@@ -126,7 +126,34 @@ namespace Azimut {
             var normals=new Vector3[8];for(int i=0;i<8;i++)normals[i]=Vector3.up;
             m.normals=normals;return m;
         }
+        Mesh Timber(){
+            var vertices=new List<Vector3>();
+            var faces=new List<int>();
+            System.Action<Vector3,Vector3,float,float,int> stem=(a,b,r,t,n)=>{
+                int offset=vertices.Count;
+                var axis=(b-a).normalized;
+                var side=Vector3.Cross(axis,Vector3.forward).normalized;
+                var up=Vector3.Cross(axis,side);
+                for(int i=0;i<n;i++){
+                    float angle=2*Mathf.PI*i/n;
+                    var d=side*Mathf.Cos(angle)+up*Mathf.Sin(angle);
+                    vertices.Add(a+r*d);vertices.Add(b+t*d);
+                    int j=offset+i*2,k=offset+(i+1)%n*2;
+                    faces.AddRange(new[]{j,k,j+1,k,k+1,j+1});
+                }
+            };
+            stem(Vector3.down*.03f,Vector3.up*.71f,.015f,.004f,7);
+            for(int i=0;i<4;i++){
+                var d=Quaternion.Euler(0,137*i,0)*Vector3.right;
+                stem(Vector3.up*.039f,d*.071f-Vector3.up*.012f,.014f,.002f,4);
+                var fork=Vector3.up*(.24f+.071f*i);
+                stem(fork,fork+d*.105f+Vector3.up*.126f,.007f,.001f,4);
+            }
+            var m=Keep(new Mesh());m.SetVertices(vertices);m.SetTriangles(faces,0);m.RecalculateNormals();return m;
+        }
         void Populate(){
+            var timber=Timber();
+            var bark=Paint(RGB(92,69,51));var pale=Paint(RGB(185,178,156));
             var crown=FoliageMesh();
             var leaves=new Material[4];
             for(int i=0;i<4;i++){
@@ -160,6 +187,7 @@ namespace Azimut {
                     int kind=random.Next(100);kind=kind<53?0:kind<79?1:2;
                     float h=random.Next(75,181)*.1f;var pos=World(p);
                     float yaw=random.Next(90);
+                    Stamp(timber,kind==2?pale:bark,pos,Vector3.one*h,yaw*4);
                     Stamp(crown,leaves[kind],pos-Vector3.up*.22f,new Vector3(h*.73f,h,h*.73f),yaw);
                     if(course.Forest){
                         for(int g=0;g<3;g++){

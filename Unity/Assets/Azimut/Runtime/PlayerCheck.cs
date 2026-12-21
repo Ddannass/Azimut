@@ -20,13 +20,15 @@ namespace Azimut {
             string folder=Path.Combine(Application.persistentDataPath,"Checks");
             Directory.CreateDirectory(folder);
 
-            for(int i=0;i<3;i++){
-                string name=i==0?"Forest":i==1?"Sprint":"Flag";
-                if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
+            for(int i=0;i<4;i++){
+                string name=i==0?"Forest":i==1?"Sprint":i==2?"Flag":"Run";
+                if(i==3)game.CheckRun();else if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
                 for(int f=0;f<10;f++)yield return null;
                 float start=Time.realtimeSinceStartup;
-                for(int f=0;f<60;f++)yield return null;
-                float fps=60/Mathf.Max(.001f,Time.realtimeSinceStartup-start);
+                int frames=i==3?180:60;
+                for(int f=0;f<frames;f++)yield return null;
+                if(i==3){Debug.Log("Azimut check distance "+game.Travel);if(game.Travel<3)errors++;}
+                float fps=frames/Mathf.Max(.001f,Time.realtimeSinceStartup-start);
                 yield return new WaitForEndOfFrame();
                 var screen=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
 

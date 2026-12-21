@@ -40,18 +40,41 @@ namespace Azimut {
             third=forest;running=true;expanded=false;paused=false;
             Place();
         }
+        int runner;
+        readonly string[] names={"Алина · коралл","Марк · лазурь","Вера · лайм","Илья · золото"};
+        readonly Color[] shirts={new Color(.98f,.15f,.03f),new Color(.03f,.52f,.87f),new Color(.59f,.86f,.08f),new Color(1,.62f,.04f)};
+        internal void CheckRun(){
+            Load(true);CheckCamera(true);autoRun=true;
+        }
+        internal double Travel {get{return race.Distance;}}
         void Load(bool forest){
             if(land!=null)land.Dispose();
-            if(athlete)Destroy(athlete.gameObject);
             race=new Race(new Course(forest));
             land=new Landscape(race.Map,Lit);
+            Dress();
+        }
+        void Dress(){
+            if(athlete)Destroy(athlete.gameObject);
             athlete=new GameObject("Runner").transform;
-            Body(PrimitiveType.Capsule,new Vector3(0,1.22f,0),new Vector3(.43f,.39f,.35f),new Color(.98f,.15f,.03f));
-            Body(PrimitiveType.Sphere,new Vector3(0,1.72f,0),Vector3.one*.29f,new Color(.8f,.48f,.27f));
+            var kit=shirts[runner];
+            Color hair=runner==2?new Color(.73f,.46f,.19f):new Color(.17f,.09f,.055f);
+            Color skin=runner==1?new Color(.49f,.26f,.16f):new Color(.83f,.54f,.36f);
+            float width=runner%2==0?.41f:.47f;
+            Body(PrimitiveType.Capsule,new Vector3(0,1.24f,0),new Vector3(width,.36f,.31f),kit);
+            Body(PrimitiveType.Sphere,new Vector3(0,.96f,0),new Vector3(.42f,.31f,.33f),new Color(.06f,.11f,.17f));
+            Body(PrimitiveType.Sphere,new Vector3(0,1.7f,0),new Vector3(.26f,.32f,.27f),skin);
+            Body(PrimitiveType.Sphere,new Vector3(0,1.77f,-.025f),new Vector3(.28f,.22f,.28f),hair);
+            Body(PrimitiveType.Sphere,new Vector3(0,1.745f,0),new Vector3(.293f,.065f,.303f),kit);
+            if(runner%2==0)Body(PrimitiveType.Sphere,new Vector3(0,runner==0?1.64f:1.82f,-.17f),new Vector3(.12f,runner==0?.32f:.14f,.145f),hair);
+            Body(PrimitiveType.Cube,new Vector3(0,1.31f,-.151f),new Vector3(.215f,.15f,.016f),Color.white);
             for(int i=0;i<2;i++){
                 float sign=i==0?-1:1;
                 legs[i]=Limb(new Vector3(sign*.105f,.94f,0),.9f,.17f);
                 arms[i]=Limb(new Vector3(sign*.265f,1.49f,0),.62f,.12f);
+                var shoe=Body(PrimitiveType.Sphere,new Vector3(sign*.105f,.068f,.048f),new Vector3(.177f,.135f,.32f),kit);
+                shoe.SetParent(legs[i],true);
+                var sleeve=Body(PrimitiveType.Capsule,new Vector3(sign*.265f,1.39f,0),new Vector3(.15f,.155f,.15f),kit);
+                sleeve.SetParent(arms[i],true);
             }
             Place();
         }
@@ -188,8 +211,8 @@ namespace Azimut {
             }
             GUI.backgroundColor=new Color(.06f,.16f,.19f,.96f);
             if(!running||paused){
-                GUI.Box(new Rect(22,22,400,448),"");
-                GUILayout.BeginArea(new Rect(42,38,360,422));
+                GUI.Box(new Rect(22,22,400,480),"");
+                GUILayout.BeginArea(new Rect(42,38,360,452));
                 GUILayout.Label("АЗИМУТ  /  UNITY",title);
                 if(race.Finished){
                     GUILayout.Label("Финиш   "+Clock(race.Time)+"   "+(int)race.Distance+" м",text);
@@ -202,6 +225,9 @@ namespace Azimut {
                 }else{
                     if(!paused){
                         if(GUILayout.Button(race.Map.Forest?"Классика · лес   ›":"Спринт · город   ›",button,GUILayout.Height(46)))Load(!race.Map.Forest);
+                        if(GUILayout.Button("Бегун · "+names[runner]+"   ›",button,GUILayout.Height(32))){
+                            runner=(runner+1)%names.Length;Dress();
+                        }
                         if(GUILayout.Button(gps?"С GPS":"Карта и компас",button))gps=!gps;
                         if(GUILayout.Button(third?"От третьего лица":"От первого лица",button))third=!third;
                     }
