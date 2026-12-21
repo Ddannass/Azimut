@@ -288,7 +288,7 @@ namespace Azimut {
                     if(d<(tracks[k]&31))tracks[k]=(byte)(d+32*type);
                 }
         }
-        double Across(int t,double x){
+        internal double Across(int t,double x){
             if(!Forest||Style==0)return t;
             return t+65*Math.Sin(x/155+t+Seed%73)+18*Math.Sin(x/48+t*.3);
         }
@@ -346,6 +346,19 @@ namespace Azimut {
             if(!Forest&&Alley(p,6))return 4;
             if(tracks==null)return OnRoad(p,Forest?2:6)?1:0;
             int v=Sample(p);return (v&31)<=5?v>>5:0;
+        }
+        // Visual distance only. Pace and chart use the original discrete network.
+        public double TrackOffset(Point p){
+            if(tracks!=null){
+                int x=(int)p.X,z=(int)p.Z;
+                double u=p.X-x,v=p.Z-z;
+                int a=Sample(new Point(x,z))&31,b=Sample(new Point(x+1,z))&31;
+                int c=Sample(new Point(x,z+1))&31,d=Sample(new Point(x+1,z+1))&31;
+                return .5*((a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v);
+            }
+            double distance=99;
+            foreach(int t in Roads)distance=Math.Min(distance,Math.Min(Math.Abs(p.Z-t),Math.Abs(p.X-Trail(t,p.Z))));
+            return distance;
         }
         public double Pace(Point p){
             int path=RoadKind(p);

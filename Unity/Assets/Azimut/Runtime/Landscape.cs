@@ -135,8 +135,23 @@ namespace Azimut {
                     if(!path)c=Color.Lerp(RGB(94,71,48),RGB(78,100,54),Mathf.SmoothStep(0,1,(moss-.27f)*2.3f));
                     if(!path&&cover==0)c=Color.Lerp(RGB(79,106,52),RGB(134,126,69),moss);
                     if(!path&&cover>1)c=Color.Lerp(c,RGB(51,85,40),cover==2?.45f:.76f);
-                    if(!path&&course.OnRoad(p,2.1+grit*1.6))c=Color.Lerp(c,RGB(148,117,84),.55f);
-                    c*=.77f+.46f*grit;
+                    if(!course.Imported&&course.OnRoad(p,3.5)){
+                        float offset=(float)course.TrackOffset(p);
+                        bool narrow=road==2||road==3;
+                        if(narrow)offset=Mathf.Max(0,offset-1.5f);
+                        float edge=offset+(grit-.5f)*.61f;
+                        Color verge=Color.Lerp(RGB(83,83,44),RGB(113,92,55),patches);
+                        Color dust=Color.Lerp(RGB(126,91,60),RGB(173,138,95),patches);
+                        if(narrow){
+                            c=Color.Lerp(dust,verge,Mathf.SmoothStep(0,1,(edge-.47f)/.92f));
+                        }else if(path){
+                            // Two worn strips with a mossy median on broad forest tracks.
+                            float median=1-Mathf.SmoothStep(0,1,offset/.85f);
+                            c=Color.Lerp(dust,RGB(94,103,54),median*(.34f+.58f*moss));
+                            c=Color.Lerp(c,verge,Mathf.SmoothStep(0,1,(edge-1.56f)/1.04f));
+                        }else c=Color.Lerp(c,verge,.38f);
+                    }
+                    c*=path?.89f+.22f*grit:.80f+.40f*grit;
                 }
                 soil[k]=c*(.59f+.52f*patches+.27f*(float)random.NextDouble());
             }

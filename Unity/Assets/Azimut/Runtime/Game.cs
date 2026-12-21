@@ -54,6 +54,23 @@ namespace Azimut {
         int runner;
         readonly string[] names={"Алина","Марк","Вера","Илья"};
         bool gatePreview;
+        internal void CheckTrack(){
+            gatePreview=true;running=false;season=lightMode=weather=0;
+            Load(new Course(true,8,173,true,1));
+            var map=race.Map;
+            // Look down the first main road toward the diagonal footpath.
+            double x=40;
+            for(;x<500;x++){
+                double z=map.Across(175,x);
+                if(90+.85*x+42*Math.Sin(x/78+map.Style)>=z)break;
+            }
+            x-=10;
+            double y=map.Across(175,x);
+            var origin=land.World(new Point(x,y));land.Meadow(origin,seconds);
+            double end=map.Across(175,x+10);
+            eye.transform.position=origin+Vector3.up*1.68f;
+            eye.transform.LookAt(land.World(new Point(x+10,end)));
+        }
         internal void CheckGate(){
             gatePreview=true;
             weather=0;third=false;pitch=0;

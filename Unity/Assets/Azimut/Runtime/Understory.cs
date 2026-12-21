@@ -57,6 +57,21 @@ namespace Azimut {
                 }
             }
         }
+        // Low stone with a dark skirt. Alpha zero keeps it still in the wind.
+        void Gravel(Vector3 center,float size,float angle){
+            var axis=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*size;
+            var side=Vector3.Cross(axis,Vector3.up)*.7f;
+            var peak=center+Vector3.up*size*.53f+side*.21f;
+            Color32 top=Color.Lerp(RGB(107,90,73),RGB(189,175,148),Mathf.Repeat(angle,1));
+            top.a=0;
+            Color32 low=new Color32(68,54,38,0);
+            center-=Vector3.up*.016f;
+            for(int n=0;n<4;n++){
+                stems.Add(center+axis);stems.Add(peak);stems.Add(center+side);
+                tones.Add(low);tones.Add(top);tones.Add(low);
+                var swap=axis;axis=side;side=-swap;
+            }
+        }
         void Grow(Mesh m,int i,int j){
             m.Clear();stems.Clear();tones.Clear();
             if(i<0||j<0||i*8>=course.Size||j*8>=course.Size)return;
@@ -64,17 +79,26 @@ namespace Azimut {
             for(int n=0;n<530;n++){
                 float x=i*8+(float)rng.NextDouble()*8,z=j*8+(float)rng.NextDouble()*8;
                 var point=new Point(x,z);
-                if(course.RoadKind(point)!=0||course.NearControl(point,1))continue;
+                if(course.NearControl(point,1))continue;
+                int road=course.RoadKind(point);
+                if(road!=0){
+                    if(course.Imported)continue;
+                    float dist=(float)course.TrackOffset(point);
+                    if(n%4==0||dist>1.8f&&n%2==0)
+                        Gravel(World(point),.035f+.055f*Mathf.Repeat(x*71+z*13,1),x*19+z);
+                    if(road!=1||dist>.34f||n%3!=0)continue;
+                }
                 int zone=course.Cover(point);
                 float patch=Mathf.PerlinNoise(x*.22f,z*.22f);
                 if(zone==1&&patch<.30f||zone!=0&&rng.NextDouble()>.74)continue;
                 var foot=World(point)-Vector3.up*.034f;
-                if(zone>0&&patch>.48f&&n%15==0){
+                if(road==0&&zone>0&&patch>.48f&&n%15==0){
                     Fern(foot,.38f+patch*.47f,x+z);continue;
                 }
                 bool dry=rng.Next(9)==0;
                 Color leaf=dry?RGB(187,157,86):zone==0?RGB(158,174,64):zone==1?RGB(116,142,58):RGB(78,123,52);
                 float height=(.16f+.28f*patch)*(zone==1?.88f:zone==3?1.55f:1);
+                if(road!=0)height*=.42f;
                 leaf*=.8f+(float)rng.NextDouble()*.38f;
                 Color32 baseTone=leaf*.48f;baseTone.a=0;
                 Color32 tipTone=leaf*1.14f;tipTone.a=255;
