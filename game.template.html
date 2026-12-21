@@ -46,9 +46,12 @@ dialog h2{margin:4px 0 14px;font-size:23px;overflow-wrap:anywhere}
 <div id="pad"><button id="cruise">▶ Автобег</button><button id="pauseBtn" aria-label="Пауза">Ⅱ</button>
 <button data-key="ArrowLeft" aria-label="Повернуть влево">↶</button><button data-key="ArrowUp" aria-label="Бежать вперёд">↑</button><button data-key="ArrowRight" aria-label="Повернуть вправо">↷</button>
 <button data-key="KeyA" aria-label="Шаг влево">←</button><button data-key="ArrowDown" aria-label="Назад">↓</button><button data-key="KeyD" aria-label="Шаг вправо">→</button></div><div id="chart"><canvas id="map" width="1200" height="1200"></canvas><div id="chartLabel"></div></div><button id="punch" hidden>Отметиться</button><div id="note"></div></div>
-<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.5.4</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
+<div id="screen"><main><small>◬　Спортивное ориентирование　 /　 0.6</small><button id="openLibrary">Мои дистанции</button><h1>АЗИМУТ</h1><div id="results"></div>
 <section id="setup"><label>Дистанция</label><div class="row" id="courses"><button>Спринт · кварталы</button><button>Классика · лес</button></div>
-<label>Местность</label><div class="row"><select id="area"></select><button id="shuffle" style="flex:0 0 110px">Случайная</button></div><label>Спортсмен</label><div class="row" id="people"></div>
+<label>Местность</label><div class="row"><select id="area"></select><button id="shuffle" style="flex:0 0 110px">Случайная</button></div><details id="generator"><summary>Новая дистанция или забег по коду</summary>
+<div class="row" style="margin:8px 0"><select id="controlCount" aria-label="Число КП"><option value="6">6 КП</option><option value="8" selected>8 КП</option><option value="12">12 КП</option></select><button id="randomRoute" class="active">Создать</button><button id="normalRoute">Исходная</button></div>
+<div class="row"><input id="routeCode" maxlength="11" placeholder="S01-08-1234" aria-label="Код дистанции" style="border-radius:8px;border:0;text-transform:uppercase"><button id="loadRoute">Открыть по коду</button></div>
+<p id="routeMessage"></p></details><label>Спортсмен</label><div class="row" id="people"></div>
 <details id="wear"><summary>Внешность и клубная форма</summary>
 <div class="row"><select id="sex"><option>Женщина</option><option>Мужчина</option></select><select id="style"><option>Хвост</option><option>Короткие</option><option>Пучок</option></select><select id="kit"><option>Однотонная</option><option>Полосы</option><option>Контрастные рукава</option></select></div>
 <div class="row"><label>Кожа<br><input type="color" id="c0"></label><label>Волосы<br><input type="color" id="c1"></label><label>Майка<br><input type="color" id="c2"></label><label>Акцент<br><input type="color" id="c3"></label><label>Кроссовки<br><input type="color" id="c4"></label></div></details>
@@ -127,7 +130,7 @@ for(let j=0;j<512;j+=51){c.fillStyle='#fff5e0';c.fillRect(j+8,i+11,31,42);c.fill
 return texture(c)}
 let walls=facade()
 let blank,edited=false
-function build(f,override){courseName="";if(!custom)customKey="";edited=!!override;
+function build(f,override,generated=null){variant=generated;courseName="";if(!custom)customKey="";edited=!!override;
 if(world){S.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){let t=o.material.map;if(t&&t!==walls&&!foliage.includes(t))t.dispose();o.material.bumpMap?.dispose();o.material.dispose()}});groundTex.dispose()}
 $('legend').hidden=!f||!!custom;forest=f;seed=756+area*719;offset=area*119;world=new T.Group;S.add(world);N=f?1200:500;S.fog=new T.FogExp2(0xd7e3df,f?.006:.0038)
 points=f?[[600,1060],[385,855],[170,586],[410,240],[748,135],[975,332],[810,575],[1040,825],[679,937],[600,1060]]:[[250,450],[151,365],[55,246],[167,144],[302,55],[446,153],[344,238],[445,360],[277,400],[250,450]]
@@ -164,6 +167,7 @@ if(!custom){
   seed=saved
 }
 for(let i=0;i<320000;i++){g.fillStyle=i%2?'#ffffff14':'#141b2422';g.fillRect(rand()*N,rand()*N,rand()*1.3,.45)}
+if(variant)points=planVariant(variant)
 let dummy=new T.Object3D
 for(let k=0;k<2;k++){
 let count=custom?Math.floor(N*N/150):f?(k?3900:10500):170,o=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:foliage[k],alphaTest:.49,side:T.DoubleSide}),count*2),n=0
@@ -212,6 +216,7 @@ for(let i=0;i<5;i++){
 }
 m.restore();m.fillStyle='#164876';m.fillText('N',N*.038,N*.035);m.fillRect(N*.04,N*.956,100,N*.005);m.fillText('100 м',N*.04,N*.946)
 $('info').textContent=(points.slice(1).reduce((a,[x,z],i)=>a+hypot(x-points[i][0],z-points[i][1]),0)/1000).toFixed(2)+' км по прямой · '+(points.length-2)+' КП · старт и финиш совмещены'
+describeVariant()
 }
 function blocked(x,z,r=.38){if(custom&&mask)return mask[Math.floor(z/N*256)*256+Math.floor(x/N*256)]===2;return blocks.some(([a,b,w,d])=>x>a-r&&x<a+w+r&&z>b-r&&z<b+d+r)}
 let groundTex
@@ -276,7 +281,7 @@ let online=false,peers=new Map(),id=Math.random().toString(36).slice(2),busy=fal
 if(location.protocol==='http:'&&location.search){
 $('join').hidden=false;$('net').textContent='Выберите одинаковую встроенную карту и условия. Выберите одинаковый тип старта. При массовом старте у группы 15 секунд на подключение. Время каждого бегуна считается отдельно.'
 $('join').onclick=()=>{if(custom||edited)return alert('Выберите встроенную карту');online=!online;$('join').textContent=online?'Отключиться':'Участвовать'}}
-function room(){return [forest,area,$('weather').selectedIndex,$('season').selectedIndex,$('light').selectedIndex,gps,+mass(),heat].join('-')}
+function room(){return [forest,area,$('weather').selectedIndex,$('season').selectedIndex,$('light').selectedIndex,gps,+mass(),variant?.count||0,variant?.number||0,heat].join('-')}
 async function sync(done=false){
 if(!online||custom||!Number.isFinite(gun)||busy&&!done)return
 busy=true
@@ -390,6 +395,7 @@ function standings(){if(!bots.length)return
 let a=[{name:'Вы',done:time},...bots].sort((a,b)=>(a.done||Infinity)-(b.done||Infinity))
 $('results').insertAdjacentHTML('beforeend','<div style="clear:both"><b>На момент финиша</b><br>'+a.map(b=>b.name+'　'+(b.dnf?'нет пути':b.done?fmt(b.done):time<b.delay?'ждёт старта':'на дистанции')).join('<br>')+'</div>')}
 
+/*COURSES*/
 /*TRAINING*/
 choices('courses',choose);choose(0)
 let state='menu',keys={},x,z,yaw,pitch,step,time,energy,next,meters,splits,track,notice=0,third,last=performance.now()
@@ -444,7 +450,7 @@ pose(runner,step,d?(fast?1:.86):0)
 let dist=0;if(third)for(let t=.2;t<=4.2;t+=.2){if(blocked(x-t*sin(yaw),z+t*cos(yaw),.15))break;dist=t}
 if(dist<.6)runner.visible=false
 C.position.set(x-dist*sin(yaw),y+1.66+bob+dist*.32,z+dist*cos(yaw));C.rotation.set(pitch-(third?.24:0),-yaw,0,'YXZ')
-$('stats').innerHTML='<b>'+fmt(time)+'</b>　'+Math.round(meters)+' м　'+(d>0?(d/dt).toFixed(1)+' м/с':cruising?'Автобег':'Стоп')+'<br>'+(next===points.length-1?'Финиш':'КП '+next+' / '+(points.length-2)+'　·　код '+(30+next))+'<br><progress max="100" value="'+energy+'"></progress>'
+$('stats').innerHTML='<b>'+fmt(time)+'</b>　'+Math.round(meters)+' м　'+(d>0?(d/dt).toFixed(1)+' м/с':cruising?'Автобег':'Стоп')+'<br>'+(next===points.length-1?'Финиш':'КП '+next+' / '+(points.length-2)+'　·　код '+(30+next))+(variant&&next<points.length-1?'<br>'+variant.features[next-1]:'')+'<br><progress max="100" value="'+energy+'"></progress>'
 updateCompass()
 if(wait<=0)updatePunch()
 if(gps&&Math.floor(time*10)!==Math.floor((time-dt)*10))drawMap()

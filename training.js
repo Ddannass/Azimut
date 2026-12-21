@@ -37,7 +37,7 @@ const archive=(()=>{
   }
 })()
 function getCourse(){
-  return {forest,area,N,points,edited,terrain:forest&&!custom?5:4,name:courseName||(custom?'Своя карта':titles[forest][area])+(edited&&!courseName?' · тренировка':''),
+  return {forest,area,N,points,edited,code:variant?.code,terrain:forest&&!custom?5:4,name:courseName||(custom?'Своя карта':titles[forest][area])+(edited&&!courseName?' · тренировка':''),
     customKey,original:custom?.points,img:custom?.img}
 }
 function key(c){return JSON.stringify([c.terrain||4,c.forest,c.customKey||c.area,c.N,c.points])}
@@ -73,7 +73,7 @@ function restore(c){
   $('area').replaceChildren(...titles[c.forest].map(name=>new Option(name)))
   $('area').selectedIndex=custom?-1:area
   online=false;$('join').textContent='Участвовать'
-  build(c.forest,c.edited?c.points:undefined)
+  build(c.forest,c.edited?c.points:undefined,c.code?parseCode(c.code):null)
   customKey=c.customKey;courseName=c.name
   $('info').prepend(c.name+' · ')
   $('results').replaceChildren()
