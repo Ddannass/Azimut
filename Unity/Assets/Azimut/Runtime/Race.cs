@@ -27,11 +27,44 @@ namespace Azimut {
         public readonly Point[] Controls;
         public readonly List<Obstacle> Obstacles=new List<Obstacle>();
         public readonly int[] Roads;
-        public Course(bool forest) {
+        public readonly int Seed;
+        public int Count { get{return Controls.Length-2;} }
+        public string Code { get{return (Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000");} }
+        public double Length { get{
+            double length=0;
+            for(int i=1;i<Controls.Length;i++)length+=Controls[i-1].Distance(Controls[i]);
+            return length;
+        }}
+        public static Course Decode(string input){
+            string code=(input??"").Trim().ToUpperInvariant();
+            int count,seed;
+            if(code.Length!=8||(code[0]!='S'&&code[0]!='F')||code[3]!='-'||
+               !int.TryParse(code.Substring(1,2),out count)||!int.TryParse(code.Substring(4),out seed)||
+               count<6||count>12||count%2!=0||seed<0||(seed==0&&count!=8))return null;
+            var map=new Course(code[0]=='F',count,seed);
+            return map.Code==code?map:null;
+        }
+        Point[] Generate(int count){
+            var random=new Random(Seed*31+(Forest?1:0));
+            var points=new Point[count+2];
+            double direction=random.Next(2)==0?1:-1;
+            double offset=random.NextDouble()*Math.PI*2;
+            // Keep each control in its own sector, alternating long and short legs.
+            for(int i=0;i<=count;i++){
+                double angle=offset+direction*(i+.36*(random.NextDouble()-.5))*2*Math.PI/(count+1);
+                double radius=i==0?.39:.18+.26*random.NextDouble();
+                points[i]=new Point(Math.Round(Size*(.5+radius*Math.Cos(angle))),Math.Round(Size*(.5+radius*Math.Sin(angle))));
+            }
+            points[count+1]=points[0];
+            return points;
+        }
+        public Course(bool forest,int count=8,int seed=0) {
+            if(count<6||count>12||count%2!=0||seed<0||seed>9999||(seed==0&&count!=8))throw new ArgumentOutOfRangeException();
+            Seed=seed;
             Forest=forest;
             Size=forest?1200:500;
             Roads=forest?new[]{160,390,600,805,1040}:new[]{50,150,250,350,450};
-            Controls=forest?new[]{
+            Controls=seed!=0?Generate(count):forest?new[]{
                 new Point(600,140),new Point(385,345),new Point(170,614),new Point(410,960),
                 new Point(748,1065),new Point(975,868),new Point(810,625),new Point(1040,375),
                 new Point(679,263),new Point(600,140)
@@ -40,7 +73,7 @@ namespace Azimut {
                 new Point(302,445),new Point(446,347),new Point(344,262),new Point(445,140),
                 new Point(277,100),new Point(250,50)
             };
-            var rng=new Random(731);
+            var rng=new Random(731+Seed*17);
             if(forest) {
                 for(int i=0;i<165;i++){
                     var p=new Point(rng.Next(12,Size-12),rng.Next(12,Size-12));
@@ -61,13 +94,14 @@ namespace Azimut {
             foreach(var b in Obstacles)if(b.Contains(p,pad))return true;
             return false;
         }
-        public double Trail(int t,double z) { return Forest?t+26*Math.Sin(z/83+t*.13)+9*Math.Cos(z/36):t; }
+        public double Trail(int t,double z) { return Forest?t+26*Math.Sin((z+Seed%300)/83+t*.13)+9*Math.Cos(z/36):t; }
         public bool OnRoad(Point p,double half) {
             foreach(int t in Roads)if(Math.Abs(p.Z-t)<half||Math.Abs(p.X-Trail(t,p.Z))<half)return true;
             return false;
         }
         public double Elevation(Point p) {
             if(!Forest)return 0;
+            p=new Point(p.X+Seed%431,p.Z+(Seed*13)%517);
             return 9*Math.Sin(p.X/78)*Math.Cos(p.Z/92)+4*Math.Sin((p.X+p.Z)/44)+1.4*Math.Cos(p.Z/21);
         }
     }

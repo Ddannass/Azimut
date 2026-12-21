@@ -49,19 +49,31 @@ class RaceTests {
             Check(Math.Abs(pace.Time-10)<.00001,"Timer drift");
             Console.WriteLine("{0} FPS / 10 s: {1:F2} m",fps,pace.Distance);
         }
-        foreach(bool forest in new[]{false,true}){
-            Race r=new Race(new Course(forest));
+        foreach(string bad in new[]{"","X08-0001","F12-0000","S07-1234","F08-12345"})Check(Course.Decode(bad)==null,"Invalid code");
+        foreach(bool forest in new[]{false,true})
+        foreach(int count in new[]{6,8,10,12})
+        for(int seed=1;seed<=100;seed++){
+            var map=new Course(forest,count,seed);
+            var copy=Course.Decode(map.Code);
+            Check(copy!=null&&copy.Length==map.Length&&copy.Count==count&&copy.Forest==forest,"Replay");
+            foreach(var p in map.Controls)Check(!map.Blocked(p,4),"Blocked control");
+        }
+        Console.WriteLine("800 generated courses: PASS");
+        foreach(bool forest in new[]{false,true})
+        foreach(int seed in new[]{0,3421}){
+            int count=seed==0?8:forest?12:6;
+            Race r=new Race(new Course(forest,count,seed));
             Check(r.Punch()==PunchResult.Wrong,"Premature finish");
             r.Paper=73;
             for(int i=0;i<8;i++){r.Heading=i*45;Check(r.North==Race.Wrap(-45*i)&&r.Paper==73,"Compass");}
             for(int i=1;i<r.Map.Controls.Length;i++){
                 RunLeg(r);
                 Check(r.InRange&&r.Next==i&&!r.Finished,"Manual only");
-                Check(r.Punch()==(i==9?PunchResult.Finish:PunchResult.Recorded),"Order");
+                Check(r.Punch()==(i==count+1?PunchResult.Finish:PunchResult.Recorded),"Order");
                 Check(r.Paper==73,"Map moved");
             }
-            Check(r.Punch()==PunchResult.Closed&&r.Splits.Count==9,"Duplicate");
-            Console.WriteLine("{0}: PASS, 8 controls + finish, {1:F0} m",forest?"Forest":"Sprint",r.Distance);
+            Check(r.Punch()==PunchResult.Closed&&r.Splits.Count==count+1,"Duplicate");
+            Console.WriteLine("{0}: PASS, {2} controls + finish, {1:F0} m",forest?"Forest":"Sprint",r.Distance,count);
         }
     }
 }

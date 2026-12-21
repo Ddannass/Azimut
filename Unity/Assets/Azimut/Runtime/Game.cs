@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System;
 
 namespace Azimut {
@@ -25,8 +25,8 @@ namespace Azimut {
             RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=225;
             RenderSettings.fogColor=eye.backgroundColor;
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight=new Color(.37f,.41f,.48f);
-            var sun=GameObject.Find("Sun").GetComponent<Light>();sun.intensity=.93f;sun.color=new Color(1,.944f,.825f);
+            RenderSettings.ambientLight=new Color(.54f,.59f,.65f);
+            var sun=GameObject.Find("Sun").GetComponent<Light>();sun.shadowStrength=.74f;sun.intensity=.97f;sun.color=new Color(1,.944f,.825f);
             Load(true);
             PlayerCheck.Begin(this);
         }
@@ -43,13 +43,17 @@ namespace Azimut {
         int runner;
         readonly string[] names={"Алина · коралл","Марк · лазурь","Вера · лайм","Илья · золото"};
         readonly Color[] shirts={new Color(.98f,.15f,.03f),new Color(.03f,.52f,.87f),new Color(.59f,.86f,.08f),new Color(1,.62f,.04f)};
+        internal void CheckMenu(){running=false;autoRun=false;Place();}
         internal void CheckRun(){
-            Load(true);CheckCamera(true);autoRun=true;
+            Load(new Course(true,12,3421));CheckCamera(true);autoRun=true;
         }
         internal double Travel {get{return race.Distance;}}
-        void Load(bool forest){
+        string entry="",warning="";
+        void Load(bool forest){Load(new Course(forest));}
+        void Load(Course map){
+            warning="";entry=map.Code;pitch=0;expanded=false;
             if(land!=null)land.Dispose();
-            race=new Race(new Course(forest));
+            race=new Race(map);
             land=new Landscape(race.Map,Lit);
             Dress();
         }
@@ -199,7 +203,7 @@ namespace Azimut {
                     GUI.Label(new Rect(b.x+r,b.y-r-15,50,26),i.ToString(),text);text.normal.textColor=old;
                 }
             }
-            if(gps)Arrow(Paper(race.Position,center,s),race.Heading+race.Paper,new Color(1,.27f,0),12);
+            if(gps&&running)Arrow(Paper(race.Position,center,s),race.Heading+race.Paper,new Color(1,.27f,0),12);
         }
         string Clock(double t){return ((int)t/60)+":"+((int)t%60).ToString("00");}
         void OnGUI(){
@@ -211,20 +215,35 @@ namespace Azimut {
             }
             GUI.backgroundColor=new Color(.06f,.16f,.19f,.96f);
             if(!running||paused){
-                GUI.Box(new Rect(22,22,400,480),"");
-                GUILayout.BeginArea(new Rect(42,38,360,452));
+                float scale=Mathf.Min(1,Screen.height/580f);
+                GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+                GUI.Box(new Rect(22,12,400,554),"");
+                GUILayout.BeginArea(new Rect(42,22,360,534));
                 GUILayout.Label("АЗИМУТ  /  UNITY",title);
                 if(race.Finished){
                     GUILayout.Label("Финиш   "+Clock(race.Time)+"   "+(int)race.Distance+" м",text);
                     double last=0;
                     for(int i=0;i<race.Splits.Count;i++){
-                        GUILayout.Label((i==8?"Финиш":"КП "+(31+i))+"    "+Clock(race.Splits[i]-last),text);
+                        GUILayout.Label((i==race.Map.Count?"Финиш":"КП "+(31+i))+"    "+Clock(race.Splits[i]-last),text);
                         last=race.Splits[i];
                     }
                     if(GUILayout.Button("К выбору дистанции",button)){race=new Race(race.Map);Place();}
                 }else{
                     if(!paused){
                         if(GUILayout.Button(race.Map.Forest?"Классика · лес   ›":"Спринт · город   ›",button,GUILayout.Height(46)))Load(!race.Map.Forest);
+                        var map=race.Map;
+                        GUILayout.BeginHorizontal();
+                        if(GUILayout.Button(map.Count+" КП   ›",button))Load(new Course(map.Forest,map.Count==12?6:map.Count+2,Math.Max(1,map.Seed)));
+                        if(GUILayout.Button("Новая дистанция",button))Load(new Course(map.Forest,map.Count,1+(map.Seed+UnityEngine.Random.Range(0,9998))%9999));
+                        GUILayout.EndHorizontal();
+                        GUILayout.BeginHorizontal();
+                        entry=GUILayout.TextField(entry,8,GUILayout.Width(116),GUILayout.Height(26));
+                        if(GUILayout.Button("Открыть по коду",button)){
+                            var selected=Course.Decode(entry);
+                            if(selected==null)warning="Пример кода   F12-3421";else Load(selected);
+                        }
+                        GUILayout.EndHorizontal();
+                        GUILayout.Label(warning!=""?warning:race.Map.Code+"   ·   "+(race.Map.Length/1000).ToString("0.00")+" км по прямой",text);
                         if(GUILayout.Button("Бегун · "+names[runner]+"   ›",button,GUILayout.Height(32))){
                             runner=(runner+1)%names.Length;Dress();
                         }
@@ -238,11 +257,13 @@ namespace Azimut {
                     }
                     if(paused&&GUILayout.Button("Прервать забег",button)){paused=running=false;race=new Race(race.Map);Place();}
                 }
-                GUILayout.EndArea();return;
+                GUILayout.EndArea();GUI.matrix=Matrix4x4.identity;
+                if(!paused&&!race.Finished&&Screen.width>420*scale+Screen.height*.6f)DrawChart();
+                return;
             }
             GUI.Box(new Rect(15,15,275,104),"");
             GUI.Label(new Rect(26,22,260,90),Clock(race.Time)+"   ·   "+(int)race.Distance+" м  ·  "+speed.ToString("0.0")+" м/с\n"+
-                (race.Next==9?"Финиш":"КП "+race.Next+" / 8   ·   код "+(30+race.Next))+"   ·   "+(int)race.Heading+"°",text);
+                (race.Next==race.Map.Count+1?"Финиш":"КП "+race.Next+" / "+race.Map.Count+"   ·   код "+(30+race.Next))+"   ·   "+(int)race.Heading+"°",text);
             GUI.Label(new Rect(26,76,58,28),"Силы",text);
             Color saved=GUI.color;
             float fraction=Mathf.Clamp01((float)race.Energy/100f);

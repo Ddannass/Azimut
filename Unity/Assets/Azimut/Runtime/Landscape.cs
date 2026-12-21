@@ -14,7 +14,7 @@ namespace Azimut {
         public Texture2D Chart {get; private set;}
         readonly int pixels=1024;
         public Landscape(Course map,Shader shader){
-            course=map; lit=shader;
+            course=map; lit=shader;random=new System.Random(614+map.Seed);
             root=new GameObject("Azimut terrain").transform;
             cube=Primitive(PrimitiveType.Cube);
             ball=Primitive(PrimitiveType.Sphere);
@@ -95,6 +95,13 @@ namespace Azimut {
                 map[k]=ink;
                 Color c=path?(course.Forest?RGB(148,117,84):RGB(102,106,108)):RGB(83,95,54);
                 float patches=Mathf.PerlinNoise(i*.035f,j*.035f);
+                if(course.Forest){
+                    float moss=Mathf.PerlinNoise(i*.013f,j*.013f);
+                    float grit=Mathf.PerlinNoise(i*.29f,j*.29f);
+                    if(!path)c=Color.Lerp(RGB(105,79,49),RGB(93,119,60),Mathf.SmoothStep(0,1,(moss-.27f)*2.3f));
+                    if(!path&&course.OnRoad(p,2.1+grit*1.6))c=Color.Lerp(c,RGB(148,117,84),.55f);
+                    c*=.77f+.46f*grit;
+                }
                 soil[k]=c*(.59f+.52f*patches+.27f*(float)random.NextDouble());
             }
             foreach(var b in course.Obstacles){
@@ -112,7 +119,7 @@ namespace Azimut {
             AddMesh(terrain,floor);
         }
 
-        Mesh FoliageMesh(){
+        Mesh FoliageMesh(bool tree=false){
             var m=Keep(new Mesh());
             var verts=new List<Vector3>();var uv=new List<Vector2>();var triangles=new List<int>();
             for(int i=0;i<2;i++){
@@ -122,8 +129,24 @@ namespace Azimut {
                 uv.Add(Vector2.zero);uv.Add(Vector2.up);uv.Add(Vector2.one);uv.Add(Vector2.right);
                 triangles.AddRange(new[]{j,j+1,j+2,j,j+2,j+3});
             }
+            if(tree){
+                // Bend complete foliage panels out from the trunk, preserving alpha edges.
+                for(int i=0;i<4;i++){
+                    var rot=Quaternion.Euler(0,45+i*90,0);
+                    var side=rot*Vector3.right*.39f;
+                    var outward=rot*Vector3.forward;
+                    for(int row=0;row<=5;row++){
+                        float v=row*.2f;
+                        var center=Vector3.up*v*(.91f+.02f*i)+outward*(v<.3f?0:.14f*Mathf.Sin((v-.3f)*4.48f));
+                        int j=verts.Count;
+                        verts.Add(center-side);verts.Add(center+side);
+                        uv.Add(new Vector2(0,v));uv.Add(new Vector2(1,v));
+                        if(row>0)triangles.AddRange(new[]{j-2,j,j+1,j-2,j+1,j-1});
+                    }
+                }
+            }
             m.SetVertices(verts);m.SetUVs(0,uv);m.SetTriangles(triangles,0);
-            var normals=new Vector3[8];for(int i=0;i<8;i++)normals[i]=Vector3.up;
+            var normals=new Vector3[verts.Count];for(int i=0;i<verts.Count;i++)normals[i]=tree?(Vector3.up+verts[i]*1.3f).normalized:Vector3.up;
             m.normals=normals;return m;
         }
         Mesh Timber(){
@@ -145,7 +168,7 @@ namespace Azimut {
             stem(Vector3.down*.03f,Vector3.up*.71f,.015f,.004f,7);
             for(int i=0;i<4;i++){
                 var d=Quaternion.Euler(0,137*i,0)*Vector3.right;
-                stem(Vector3.up*.039f,d*.071f-Vector3.up*.012f,.014f,.002f,4);
+                stem(Vector3.up*.021f,d*.052f-Vector3.up*.016f,.009f,.001f,4);
                 var fork=Vector3.up*(.24f+.071f*i);
                 stem(fork,fork+d*.105f+Vector3.up*.126f,.007f,.001f,4);
             }
@@ -154,7 +177,7 @@ namespace Azimut {
         void Populate(){
             var timber=Timber();
             var bark=Paint(RGB(92,69,51));var pale=Paint(RGB(185,178,156));
-            var crown=FoliageMesh();
+            var grass=FoliageMesh();var crown=FoliageMesh(true);
             var leaves=new Material[4];
             for(int i=0;i<4;i++){
                 var source=Resources.Load<Material>("Cutout");var mat=Keep(source?new Material(source):new Material(lit));leaves[i]=mat;
@@ -164,18 +187,37 @@ namespace Azimut {
                 mat.SetOverrideTag("RenderType","TransparentCutout");
                 mat.EnableKeyword("_ALPHATEST_ON");mat.renderQueue=2450;
             }
+            var walls=new[]{RGB(193,133,102),RGB(209,199,179),RGB(157,171,168),RGB(226,192,137)};
             foreach(var b in course.Obstacles){
                 var pos=World(new Point(b.X,b.Z));
                 float h=(float)b.H,w=(float)b.W,d=(float)b.D;
                 if(course.Forest){
                     Stamp(ball,RGB(102,100,92),pos+Vector3.up*h*.32f,new Vector3(w,h*1.35f,d));continue;
                 }
-                Stamp(cube,RGB(213,188,153),pos+Vector3.up*h/2,new Vector3(w,h,d));
+                Stamp(cube,walls[(int)(b.X+b.Z+b.H)%4],pos+Vector3.up*h/2,new Vector3(w,h,d));
                 Stamp(cube,RGB(65,72,77),pos+Vector3.up*h,new Vector3(w+.6f,.55f,d+.6f));
+                Stamp(cube,RGB(93,92,87),pos+Vector3.up*.3f,new Vector3(w+.24f,.6f,d+.24f));
+                for(float floor=3.45f;floor<h-.3f;floor+=3)
+                    Stamp(cube,RGB(225,219,200),pos+Vector3.up*floor,new Vector3(w+.31f,.18f,d+.31f));
                 for(int side=-1;side<=1;side+=2)
-                    for(float y=2;y<h-1;y+=3){
-                        for(float x=2;x<w-1;x+=4)Stamp(cube,RGB(59,89,101),pos+new Vector3(x-w/2,y,side*d/2),new Vector3(2,1.55f,.15f));
-                        for(float z=2;z<d-1;z+=4)Stamp(cube,RGB(59,89,101),pos+new Vector3(side*w/2,y,z-d/2),new Vector3(.15f,1.55f,2));
+                    for(int axis=0;axis<2;axis++){
+                        float span=axis==0?w:d,depth=axis==0?d:w;
+                        int bays=(int)(span/4);
+                        for(int bay=0;bay<bays;bay++)
+                            for(float y=2;y<h-1;y+=3){
+                                float u=(bay+.5f)*span/bays-span/2;
+                                bool door=y==2&&bay==bays/2;
+                                var normal=axis==0?Vector3.forward:Vector3.right;
+                                var face=pos+normal*side*depth*.5f+(axis==0?Vector3.right:Vector3.forward)*u+Vector3.up*(door?1.38f:y);
+                                var frame=axis==0?new Vector3(2.28f,1.86f,.24f):new Vector3(.24f,1.86f,2.28f);
+                                if(door)frame.y=2.76f;
+                                Stamp(cube,RGB(229,224,208),face,frame);
+                                var glass=frame*.88f;
+                                Stamp(cube,door?RGB(46,57,62):(bay+(int)y)%3==0?RGB(89,120,135):RGB(58,83,98),face+normal*side*.09f,glass);
+                                if(axis==0)glass.x=.075f;else glass.z=.075f;
+                                Stamp(cube,RGB(220,215,201),face+normal*side*.16f,glass);
+                                if(door)Stamp(cube,RGB(61,74,79),face+Vector3.up*1.48f+normal*side*.55f,axis==0?new Vector3(3,.19f,1.4f):new Vector3(1.4f,.19f,3));
+                            }
                     }
             }
             int sectors=course.Forest?10:4;
@@ -194,7 +236,7 @@ namespace Azimut {
                             var q=new Point(p.X+random.Next(-5,6),p.Z+random.Next(-5,6));
                             if(course.OnRoad(q,2)||course.NearControl(q,3))continue;
                             float height=random.Next(22,79)*.01f;
-                            Stamp(crown,leaves[3],World(q)-Vector3.up*.08f,new Vector3(1.3f,height,1.3f),random.Next(90));
+                            Stamp(grass,leaves[3],World(q)-Vector3.up*.08f,new Vector3(1.3f,height,1.3f),random.Next(90));
                         }
                     }
                 }

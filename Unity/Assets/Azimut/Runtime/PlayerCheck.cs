@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
@@ -20,9 +20,9 @@ namespace Azimut {
             string folder=Path.Combine(Application.persistentDataPath,"Checks");
             Directory.CreateDirectory(folder);
 
-            for(int i=0;i<4;i++){
-                string name=i==0?"Forest":i==1?"Sprint":i==2?"Flag":"Run";
-                if(i==3)game.CheckRun();else if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
+            for(int i=0;i<5;i++){
+                string name=i==0?"Forest":i==1?"Sprint":i==2?"Flag":i==3?"Run":"Menu";
+                if(i==4)game.CheckMenu();else if(i==3)game.CheckRun();else if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
                 for(int f=0;f<10;f++)yield return null;
                 float start=Time.realtimeSinceStartup;
                 int frames=i==3?180:60;
