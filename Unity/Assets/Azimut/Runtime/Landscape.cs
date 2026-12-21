@@ -30,6 +30,14 @@ namespace Azimut {
             Object.Destroy(obj);
             return mesh;
         }
+        Material floorMaterial;
+        float lastRain=-1;
+        public void Wet(float rain){
+            if(Mathf.Abs(lastRain-rain)<.005f)return;
+            lastRain=rain;
+            floorMaterial.color=Color.Lerp(Color.white,new Color(.68f,.73f,.78f),rain);
+            floorMaterial.SetFloat("_Smoothness",rain*.49f);
+        }
         public void Dispose(){
             root.gameObject.SetActive(false); Object.Destroy(root.gameObject);
             foreach(var o in owned)Object.Destroy(o);
@@ -116,7 +124,7 @@ namespace Azimut {
             var floor=Keep(new Material(lit));floor.mainTexture=ground;floor.SetFloat("_Smoothness",0);floor.SetTexture("_DetailAlbedoMap",Resources.Load<Texture2D>("Earth"));
             floor.SetTextureScale("_DetailAlbedoMap",Vector2.one*(course.Size/7f));
             floor.EnableKeyword("_DETAIL_MULX2");
-            AddMesh(terrain,floor);
+            floorMaterial=floor;AddMesh(terrain,floor);
         }
 
         Mesh FoliageMesh(bool tree=false){
@@ -247,6 +255,12 @@ namespace Azimut {
             var pole=Primitive(PrimitiveType.Cylinder);
             for(int i=1;i<course.Controls.Length;i++){
                 var pos=World(course.Controls[i]);
+                if(i==course.Controls.Length-1&&course.Separate){
+                    for(int side=-1;side<=1;side+=2)
+                        Stamp(pole,RGB(56,58,56),pos+new Vector3(side*2.35f,1.53f,0),new Vector3(.105f,1.85f,.105f));
+                    for(int x=0;x<16;x++)for(int y=0;y<2;y++)
+                        Stamp(cube,(x+y)%2==0?Color.white:(Color)RGB(28,36,39),pos+new Vector3((x-7.5f)*.30f,2.96f+y*.30f,0),new Vector3(.301f,.301f,.08f));
+                }
                 Stamp(pole,RGB(56,58,56),pos+Vector3.up*.71f,new Vector3(.038f,.75f,.038f));
                 Stamp(white,Color.white,pos,Vector3.one);
                 Stamp(orange,RGB(255,108,5),pos,Vector3.one);

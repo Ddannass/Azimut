@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using System.Collections.Generic;
 
 namespace Azimut {
@@ -28,8 +29,9 @@ namespace Azimut {
         public readonly List<Obstacle> Obstacles=new List<Obstacle>();
         public readonly int[] Roads;
         public readonly int Seed;
+        public readonly bool Separate;
         public int Count { get{return Controls.Length-2;} }
-        public string Code { get{return (Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000");} }
+        public string Code { get{return (Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"");} }
         public double Length { get{
             double length=0;
             for(int i=1;i<Controls.Length;i++)length+=Controls[i-1].Distance(Controls[i]);
@@ -37,12 +39,14 @@ namespace Azimut {
         }}
         public static Course Decode(string input){
             string code=(input??"").Trim().ToUpperInvariant();
+            bool separate=code.Length==9&&code[8]=='D';
+            if(separate)code=code.Substring(0,8);
             int count,seed;
             if(code.Length!=8||(code[0]!='S'&&code[0]!='F')||code[3]!='-'||
                !int.TryParse(code.Substring(1,2),out count)||!int.TryParse(code.Substring(4),out seed)||
                count<6||count>12||count%2!=0||seed<0||(seed==0&&count!=8))return null;
-            var map=new Course(code[0]=='F',count,seed);
-            return map.Code==code?map:null;
+            var map=new Course(code[0]=='F',count,seed,separate);
+            return map.Code==code+(separate?"D":"")?map:null;
         }
         Point[] Generate(int count){
             var random=new Random(Seed*31+(Forest?1:0));
@@ -58,7 +62,7 @@ namespace Azimut {
             points[count+1]=points[0];
             return points;
         }
-        public Course(bool forest,int count=8,int seed=0) {
+        public Course(bool forest,int count=8,int seed=0,bool separate=false) {
             if(count<6||count>12||count%2!=0||seed<0||seed>9999||(seed==0&&count!=8))throw new ArgumentOutOfRangeException();
             Seed=seed;
             Forest=forest;
@@ -87,6 +91,28 @@ namespace Azimut {
                         if(rng.NextDouble()>.18 && !Array.Exists(Controls,p=>block.Contains(p,7))) Obstacles.Add(block);
                     }
             }
+            Separate=separate;
+            if(separate)Controls[Count+1]=FinishSite();
+        }
+        // Choose a clear stretch of road after the map is built so switching
+        // finish modes preserves all controls and buildings.
+        Point FinishSite(){
+            Point last=Controls[Count],best=last;
+            double score=double.MaxValue;
+            foreach(int z in Roads)for(int x=20;x<Size-19;x+=10){
+                var p=new Point(x,z);
+                if(p.Distance(Controls[0])<Size*.17||NearControl(p,Size*.074)||Blocked(p,5))continue;
+                double cost=Math.Abs(last.Distance(p)-Size*.11);
+                for(int i=1;i<=Count;i++){
+                    var a=Controls[i-1];var b=Controls[i];
+                    double dx=b.X-a.X,dz=b.Z-a.Z;
+                    double u=Math.Max(0,Math.Min(1,((p.X-a.X)*dx+(p.Z-a.Z)*dz)/(dx*dx+dz*dz)));
+                    if(p.Distance(new Point(a.X+u*dx,a.Z+u*dz))<Size*.05)cost+=Size*.25;
+                }
+                if(cost<score){score=cost;best=p;}
+            }
+            if(score==double.MaxValue)throw new InvalidOperationException("No clear finish");
+            return best;
         }
         public bool NearControl(Point p,double radius) { foreach(var c in Controls)if(c.Distance(p)<radius)return true;return false; }
         public bool Blocked(Point p,double pad) {
@@ -113,6 +139,8 @@ namespace Azimut {
         public int Next { get; private set; }
         public double Time, Distance, Heading, Paper, Energy=100;
         public readonly List<double> Splits=new List<double>();
+        public readonly List<Point> Track=new List<Point>();
+        public readonly List<double> SplitMetres=new List<double>();
         const double JumpSpeed=3.65, Gravity=9.81;
         double vertical;
         public double Lift {get; private set;}
@@ -128,6 +156,7 @@ namespace Azimut {
         public Race(Course map){
             Map=map;Next=1;
             var s=map.Controls[0]; Position=new Point(s.X-2.7,s.Z+.4);
+            Track.Add(Position);
             Heading=Wrap(Position.Bearing(map.Controls[1]));
         }
         public void Step(double dt,double forward,double right,bool sprint) {
@@ -155,7 +184,43 @@ namespace Azimut {
                 var z=new Point(x.X,x.Z+d*dz);
                 Position=Map.Blocked(z,.4)?x:z;
                 Distance+=Position.Distance(p);
+                if(Position.Distance(Track[Track.Count-1])>=2)Track.Add(Position);
             }
+        }
+        // Only completed races can be archived. The header fixes the course format.
+        public void SaveRun(Stream stream,int weather,bool gps,int runner){
+            if(!Finished)throw new InvalidOperationException();
+            var writer=new BinaryWriter(stream);
+            writer.Write(0x415A0001);writer.Write(Map.Code);
+            writer.Write(weather);writer.Write(gps);writer.Write(runner);
+            for(int i=0;i<Splits.Count;i++){writer.Write(Splits[i]);writer.Write(SplitMetres[i]);}
+            writer.Write(Track.Count);
+            foreach(var p in Track){writer.Write((float)p.X);writer.Write((float)p.Z);}
+            writer.Flush();
+        }
+        public static Race ReadRun(Stream stream,out int weather,out bool gps,out int runner){
+            var reader=new BinaryReader(stream);
+            if(reader.ReadInt32()!=0x415A0001)throw new InvalidDataException();
+            var map=Course.Decode(reader.ReadString());
+            weather=reader.ReadInt32();gps=reader.ReadBoolean();runner=reader.ReadInt32();
+            if(map==null||weather<0||weather>4||runner<0||runner>3)throw new InvalidDataException();
+            var r=new Race(map);
+            for(int i=0;i<=map.Count;i++){
+                double time=reader.ReadDouble(),distance=reader.ReadDouble();
+                if(!(time>r.Time&&time<1e8&&distance>r.Distance&&distance<1e9))throw new InvalidDataException();
+                r.Time=time;r.Distance=distance;r.Splits.Add(time);r.SplitMetres.Add(distance);
+            }
+            int count=reader.ReadInt32();
+            if(count<2||count*8L!=stream.Length-stream.Position)throw new InvalidDataException();
+            r.Track.Clear();
+            for(int i=0;i<count;i++){
+                var p=new Point(reader.ReadSingle(),reader.ReadSingle());
+                if(!(p.X>=0&&p.X<=map.Size&&p.Z>=0&&p.Z<=map.Size))throw new InvalidDataException();
+                r.Track.Add(p);
+            }
+            r.Next=map.Controls.Length;r.Position=r.Track[count-1];
+            if(r.Position.Distance(map.Controls[r.Next-1])>4.01)throw new InvalidDataException();
+            return r;
         }
         public PunchResult Punch(){
             if(Finished)return PunchResult.Closed;
@@ -164,7 +229,7 @@ namespace Azimut {
                     if(Position.Distance(Map.Controls[i])<=4)return PunchResult.Wrong;
                 return PunchResult.TooFar;
             }
-            Splits.Add(Time);Next++;
+            Splits.Add(Time);SplitMetres.Add(Distance);Track.Add(Position);Next++;
             return Finished?PunchResult.Finish:PunchResult.Recorded;
         }
     }
