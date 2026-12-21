@@ -10,7 +10,7 @@ namespace Azimut {
         Transform athlete;
         readonly Transform[] legs=new Transform[2],arms=new Transform[2];
         bool running,paused,third,gps,expanded,autoRun;
-        float pitch,noticeUntil;
+        float pitch,noticeUntil,runBlend;
         string notice="";
         GUIStyle text,title,button;
         static readonly Color Ink=new Color(.64f,.03f,.42f);
@@ -27,6 +27,12 @@ namespace Azimut {
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight=new Color(.65f,.7f,.77f);
             Load(true);
+            PlayerCheck.Begin(this);
+        }
+        internal void CheckCamera(bool forest){
+            if(race.Map.Forest!=forest)Load(forest);
+            third=forest;running=true;expanded=false;paused=false;
+            Place();
         }
         void Load(bool forest){
             if(land!=null)land.Dispose();
@@ -61,7 +67,7 @@ namespace Azimut {
             var rot=Quaternion.Euler(0,(float)race.Heading,0);
             athlete.gameObject.SetActive(third||!running);
             athlete.SetPositionAndRotation(p,rot);
-            float swing=running?Mathf.Sin((float)race.Distance*2.35f)*34:0;
+            float swing=running?Mathf.Sin((float)race.Distance*2.35f)*34*runBlend:0;
             for(int i=0;i<2;i++){
                 legs[i].localRotation=Quaternion.Euler(swing,0,0);
                 arms[i].localRotation=Quaternion.Euler(-swing-15,0,0);swing=-swing;
@@ -99,8 +105,10 @@ namespace Azimut {
             pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.3f,-58,58);
             int reverse=Held(KeyCode.S,KeyCode.DownArrow);
             if(reverse!=0)autoRun=false;
+            double previous=race.Distance;
             race.Step(dt,(autoRun?1:Held(KeyCode.W,KeyCode.UpArrow))-reverse,
                 (Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),Held(KeyCode.LeftShift,KeyCode.RightShift)!=0);
+            runBlend=Mathf.MoveTowards(runBlend,race.Distance>previous?1:0,dt*9);
             if(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.E)){
                 int code=race.Next+30;
                 PunchResult result=race.Punch();
@@ -205,9 +213,18 @@ namespace Azimut {
             Arrow(new Vector2(middle-44,47),race.North,Color.red,23);
             Arrow(new Vector2(middle+44,47),race.Paper,Color.cyan,23);
             GUI.Label(new Rect(middle-80,75,180,28),"Компас       Карта",text);
+            for(int i=1;i<race.Map.Controls.Length;i++){
+                var cp=race.Map.Controls[i];
+                float distance=(float)cp.Distance(race.Position);
+                if(distance>12)continue;
+                var screen=eye.WorldToScreenPoint(land.World(cp)+Vector3.up*1.95f);
+                if(screen.z>.1f)GUI.Box(new Rect(screen.x-22,Screen.height-screen.y-14,44,28),
+                    i==race.Map.Controls.Length-1?"Ф":(30+i).ToString());
+            }
             DrawChart();
             if(race.InRange||noticeUntil>Time.time)
                 GUI.Box(new Rect(middle-145,120,290,38),race.InRange?"Пробел / E — отметиться":notice);
         }
     }
 }
+

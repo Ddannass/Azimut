@@ -1,0 +1,44 @@
+﻿using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+
+namespace Azimut {
+    public sealed class PlayerCheck : MonoBehaviour {
+        Game game;
+        int errors;
+        public static void Begin(Game host){
+            if(Application.isEditor||Array.IndexOf(Environment.GetCommandLineArgs(),"-azimutCheck")<0)return;
+            host.gameObject.AddComponent<PlayerCheck>().game=host;
+        }
+        void OnEnable(){Application.logMessageReceived+=Log;}
+        void OnDisable(){Application.logMessageReceived-=Log;}
+        void Log(string message,string trace,LogType kind){
+            if(kind==LogType.Error||kind==LogType.Exception||kind==LogType.Assert)errors++;
+        }
+        IEnumerator Start(){
+            string folder=Path.Combine(Application.persistentDataPath,"Checks");
+            Directory.CreateDirectory(folder);
+            for(int i=0;i<2;i++){
+                string name=i==0?"Forest":"Sprint";
+                game.CheckCamera(i==0);
+                for(int f=0;f<10;f++)yield return null;
+                float start=Time.realtimeSinceStartup;
+                for(int f=0;f<60;f++)yield return null;
+                float fps=60/Mathf.Max(.001f,Time.realtimeSinceStartup-start);
+                yield return new WaitForEndOfFrame();
+                var screen=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+                screen.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
+                screen.Apply();
+                File.WriteAllBytes(Path.Combine(folder,name+".png"),screen.EncodeToPNG());
+                int magenta=0;
+                foreach(var c in screen.GetPixels32())if(c.r>230&&c.g<20&&c.b>230)magenta++;
+                if(magenta>Screen.width*Screen.height/100)errors++;
+                Destroy(screen);
+                Debug.Log("Azimut check "+name+" "+Screen.width+"x"+Screen.height+" "+fps.ToString("0.0")+" fps");
+            }
+            Debug.Log("Azimut check completed. Errors: "+errors+"; Images: "+folder);
+            Application.Quit(errors==0?0:1);
+        }
+    }
+}
