@@ -327,9 +327,40 @@ namespace Azimut {
             lod.localReferencePoint=Vector3.up*2.2f;lod.size=4.6f;
             tree.SetActive(false);return tree;
         }
+        Material needles;
+        public Transform ExampleFir {get;private set;}
+        Mesh NeedleLayers(){
+            var v=new List<Vector3>();var uv=new List<Vector2>();
+            var normals=new List<Vector3>();var tris=new List<int>();
+            for(int i=0;i<16;i++){
+                int start=v.Count;
+                for(int corner=0;corner<4;corner++){
+                    float u=corner==0||corner==3?0:1,t=corner<2?0:1;
+                    float x=(u-.5f)*512/70,y=12.3f+(t-.5f)*512/37,d=(i%4-1.5f)*1.75f;
+                    var p=i<4?new Vector3(x,y,d):i<8?new Vector3(d,y,x):
+                        new Vector3(x,12.3f+(i-11.5f)*1.72f,(t-.5f)*512/70);
+                    v.Add(p);uv.Add(new Vector2((i%4+u)*.25f,(3-i/4+t)*.25f));
+                    normals.Add(new Vector3(p.x,5,p.z).normalized);
+                }
+                tris.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
+            }
+            var mesh=Keep(new Mesh());mesh.SetVertices(v);mesh.SetNormals(normals);
+            mesh.SetUVs(0,uv);mesh.SetTriangles(tris,0);return mesh;
+        }
+        GameObject FirTemplate(Mesh layers,Mesh far,Material bark){
+            var tree=new GameObject("Fir crown");tree.transform.SetParent(root,false);
+            var branch=TreePart(tree.transform,Resources.Load<GameObject>("SpruceBranch").GetComponentInChildren<MeshFilter>().sharedMesh,bark,"Branches");
+            var close=TreePart(tree.transform,layers,needles,"Needles");
+            var distant=TreePart(tree.transform,far,foliage[0],"Distant");
+            distant.transform.localScale=new Vector3(15,18.8f,15);
+            var lod=tree.AddComponent<LODGroup>();
+            lod.SetLODs(new[]{new LOD(.54f,new[]{branch,close}),new LOD(.008f,new[]{distant})});
+            lod.localReferencePoint=Vector3.up*10;lod.size=18.8f;
+            tree.SetActive(false);return tree;
+        }
         public Transform ExampleTree {get;private set;}
         void Populate(){
-            var timber=Timber();var firStem=Timber(true);
+            var firStem=Timber(true);
             var firBark=Paint(RGB(218,215,203));firBark.mainTexture=Resources.Load<Texture2D>("FirBark");
             var pale=Paint(RGB(217,215,200));
             pale.mainTexture=BarkGrain(true);
@@ -340,7 +371,7 @@ namespace Azimut {
                 rock=ScanMaterial(true);
                 nearRock=Resources.Load<GameObject>("BoulderNear").GetComponentInChildren<MeshFilter>().sharedMesh;
             }
-            var grass=FoliageMesh();var crown=FoliageMesh(true);
+            var grass=FoliageMesh();
             var firs=new[]{Conifer(0),Conifer(1),Conifer(2),Conifer(3)};
             var leaves=foliage;
             for(int i=0;i<4;i++){
@@ -354,6 +385,15 @@ namespace Azimut {
                 mat.EnableKeyword("_ALPHATEST_ON");mat.renderQueue=2450;
             }
             var broad=BroadTemplate(leaves[1]);
+            var birch=Object.Instantiate(broad,root,false);
+            birch.name="Birch";
+            birch.transform.Find("Trunk").GetComponent<Renderer>().sharedMaterial=pale;
+            needles=Keep(new Material(leaves[0]));
+            needles.mainTexture=Resources.Load<Texture2D>("SpruceNeedles");
+            needles.SetFloat("_Cutoff",.32f);
+            var layers=NeedleLayers();
+            var evergreens=new GameObject[4];
+            for(int f=0;f<4;f++)evergreens[f]=FirTemplate(layers,firs[f],firBark);
             var walls=new[]{RGB(193,133,102),RGB(209,199,179),RGB(157,171,168),RGB(226,192,137)};
             foreach(var b in course.Obstacles){
                 var pos=World(new Point(b.X,b.Z));
@@ -422,15 +462,21 @@ namespace Azimut {
                     course.RegisterStem(p,kind==1?h*.022:h*.015);
                     RootShadow(p,1.3f+h*.14f);
                     float width=h*(kind==0?.43f:.68f)+h*.19f*Mathf.Repeat(yaw*.618f,1);
-                    if(kind==1){
-                        var tree=Object.Instantiate(broad,root,false);
+                    if(kind!=0){
+                        var tree=Object.Instantiate(kind==1?broad:birch,root,false);
                         tree.transform.SetPositionAndRotation(pos-Vector3.up*.11f,Quaternion.Euler(0,yaw*4,0));
-                        tree.transform.localScale=new Vector3(width*.195f,h*.19f,width*.195f);
+                        float radius=width*(kind==1?.195f:.143f);
+                        tree.transform.localScale=new Vector3(radius,h*.19f,radius);
                         tree.SetActive(true);
-                        if(!ExampleTree||Vector3.SqrMagnitude(pos-World(course.Controls[0]))<Vector3.SqrMagnitude(ExampleTree.position-World(course.Controls[0])))ExampleTree=tree.transform;
+                        if(kind==1&&(!ExampleTree||Vector3.SqrMagnitude(pos-World(course.Controls[0]))<Vector3.SqrMagnitude(ExampleTree.position-World(course.Controls[0]))))ExampleTree=tree.transform;
                     }else{
-                        Stamp(kind==0?firStem:timber,kind==0?firBark:pale,pos,Vector3.one*h,yaw*4);
-                        Stamp(kind==0?firs[(int)(p.X*37+p.Z*71)%4]:crown,leaves[kind],pos-Vector3.up*.22f,new Vector3(width,h,width),kind==0?yaw*4:yaw);
+                        Stamp(firStem,firBark,pos,Vector3.one*h,yaw*4);
+                            var fir=Object.Instantiate(evergreens[(int)(p.X*37+p.Z*71)%4],root,false);
+                            fir.transform.SetPositionAndRotation(pos,Quaternion.Euler(0,yaw*4,0));
+                            fir.transform.localScale=new Vector3(width/15,h/18.8f,width/15);
+                            fir.SetActive(true);
+                            var start=World(course.Controls[0]);
+                            if(!ExampleFir||(pos-start).sqrMagnitude<(ExampleFir.position-start).sqrMagnitude)ExampleFir=fir.transform;
                     }
                     if(course.Forest){
                         for(int g=0;g<(zone==3?6:3);g++){

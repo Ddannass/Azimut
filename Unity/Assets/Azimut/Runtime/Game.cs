@@ -78,6 +78,16 @@ namespace Azimut {
             eye.transform.position=ground+Vector3.up*1.68f;
             eye.transform.LookAt(target);
         }
+        internal void CheckFir(){
+            season=0;
+            var tree=land.ExampleFir;
+            var dir=(land.World(race.Position)-tree.position).normalized;
+            var pos=tree.position+dir*tree.localScale.y*7.5f;
+            var ground=land.World(new Point(pos.x,pos.z));
+            land.Meadow(ground,seconds);
+            eye.transform.position=ground+Vector3.up*1.65f;
+            eye.transform.LookAt(tree.TransformPoint(Vector3.up*7.2f));
+        }
         internal void CheckCanopy(){
             eye.transform.position=land.World(race.Position)+Vector3.up*1.65f;
             eye.transform.rotation=Quaternion.Euler(-19,(float)race.Heading+29,0);
@@ -580,4 +590,3 @@ namespace Azimut {
         }
     }
 }
-

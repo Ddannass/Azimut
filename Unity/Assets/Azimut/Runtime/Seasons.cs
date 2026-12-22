@@ -15,6 +15,7 @@ namespace Azimut {
             activeSeason=mode;
             if(course.Forest)floorMaterial.SetFloat("_Season",mode);
             foliage[0].color=mode==2?RGB(172,182,193):RGB(115,152,138);
+            if(needles)needles.color=foliage[0].color;
             if(mode!=0&&!seasonPass)seasonPass=Keep(new Material(Resources.Load<Shader>("Season")));
             for(int i=0;i<5;i++){
                 var mat=i==4?floorMaterial:foliage[i];
