@@ -274,6 +274,31 @@ namespace Azimut {
             foreach(var tree in cell)if(p.Distance(tree.Center)<tree.Radius+padding)return true;
             return false;
         }
+        // Midpoints spaced at most 1.5 m apart cover the entire segment with
+        // the existing 1.1 m cell margin (0.75 m half-step + 0.30 m body).
+        public bool CrossesStem(Point a,Point b){
+            if(woodland.Count==0)return false;
+            double x=b.X-a.X,z=b.Z-a.Z,len2=x*x+z*z;
+            if(len2<1e-12)return AtStem(a,.30);
+            int count=Math.Max(1,(int)Math.Ceiling(Math.Sqrt(len2)/1.5));
+            int last=int.MinValue;
+            for(int i=0;i<count;i++){
+                double f=(i+.5)/count;
+                int key=CellKey(new Point(a.X+x*f,a.Z+z*f));
+                if(key==last)continue;
+                last=key;
+                List<Stem> cell;
+                if(!woodland.TryGetValue(key,out cell))continue;
+                foreach(var tree in cell){
+                    double dx=tree.Center.X-a.X,dz=tree.Center.Z-a.Z;
+                    double t=Math.Max(0,Math.Min(1,(dx*x+dz*z)/len2));
+                    dx-=t*x;dz-=t*z;
+                    double r=tree.Radius+.30;
+                    if(dx*dx+dz*dz<r*r)return true;
+                }
+            }
+            return false;
+        }
         // Sweep to first contact, then slide the remainder along the tangent.
         internal Point AvoidStems(Point start,Point end){
             List<Stem> cell;

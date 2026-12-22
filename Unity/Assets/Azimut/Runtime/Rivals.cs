@@ -29,7 +29,7 @@ namespace Azimut {
                 if(Cross(a.X-o.X,dx,o.W*.5+.8,ref lo,ref hi)&&
                    Cross(a.Z-o.Z,dz,o.D*.5+.8,ref lo,ref hi))return false;
             }
-            return true;
+            return !Map.CrossesStem(a,b);
         }
         static bool Cross(double a,double d,double r,ref double lo,ref double hi){
             if(Math.Abs(d)<1e-8)return Math.Abs(a)<r;
@@ -48,6 +48,7 @@ namespace Azimut {
                 foreach(int d in offsets){
                     int j=current+d;
                     if(j<=width||j>=closed.Length-width||j%width==0||j%width==width-1||closed[j]||back[j]!=0)continue;
+                    if(Map.CrossesStem(At(current),At(j)))continue;
                     back[j]=current;queue[tail++]=j;
                 }
             }
@@ -57,9 +58,19 @@ namespace Azimut {
             raw.Add(At(start));raw.Add(from);raw.Reverse();
             var path=new List<Point>();int i=0;path.Add(from);
             while(i<raw.Count-1){
-                int j=raw.Count-1;
-                while(j>i&&!Clear(raw[i],raw[j]))j--;
-                if(j==i)return null;
+                int j=i+1;
+                if(!Clear(raw[i],raw[j]))return null;
+                int end=raw.Count-1;
+                while(j<end){
+                    int next=Math.Min(end,i+2*(j-i));
+                    if(Clear(raw[i],raw[next]))j=next;
+                    else {end=next-1;break;}
+                }
+                while(j<end){
+                    int next=(j+end+1)/2;
+                    if(Clear(raw[i],raw[next]))j=next;
+                    else end=next-1;
+                }
                 path.Add(raw[j]);i=j;
             }
             return path.ToArray();
