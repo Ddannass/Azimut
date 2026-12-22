@@ -79,6 +79,27 @@ class RaceTests {
             Console.WriteLine("{0} PASS {1:F0} m",code,run.Map.Length);
         }
         foreach(int fps in new[]{5,15,30,60,120}){
+            var flat=new Course(false);
+            var sprint=new Race(flat);sprint.Heading=0;
+            for(int j=0;j<fps;j++)sprint.Step(1.0/fps,1,0,true);
+            Check(Math.Abs(sprint.Distance-9.84)<.00001,"Sprint multiplier");
+            foreach(double offset in new[]{0.0,.22,-.22}){
+                flat.ClearStems();
+                var test=new Race(flat);test.Heading=0;
+                var origin=test.Position;
+                var tree=new Point(origin.X+offset,origin.Z+2);
+                flat.RegisterStem(tree,.21);
+                test.Jump();
+                for(int j=0;j<fps;j++){
+                    test.Step(1.0/fps,1,0,true);
+                    Check(test.Position.Distance(tree)>=.49999,"Tree penetration");
+                }
+                if(offset==0){
+                    Check(Math.Abs(test.Distance-1.5)<.00001,"Direct hit");
+                    test.Step(.2,-1,0,false);
+                    Check(test.Position.Distance(tree)>1,"Reverse from trunk");
+                }else Check(test.Position.Z>tree.Z+2,"Slide around tree");
+            }
             Race jump=new Race(new Course(false));
             Check(jump.Jump()&&!jump.Jump(),"Double jump");
             jump.Step(.37,1,0,false);
@@ -88,7 +109,7 @@ class RaceTests {
             Race pace=new Race(new Course(false));
             pace.Heading=0;
             for(int i=0;i<fps*10;i++)pace.Step(1.0/fps,1,0,false);
-            Check(Math.Abs(pace.Distance-62.5)<.00001,"Road pace depends on FPS");
+            Check(Math.Abs(pace.Distance-75)<.00001,"Road pace depends on FPS");
             Check(Math.Abs(pace.Time-10)<.00001,"Timer drift");
             Console.WriteLine("{0} FPS / 10 s: {1:F2} m",fps,pace.Distance);
         }

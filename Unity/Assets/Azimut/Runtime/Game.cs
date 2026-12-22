@@ -57,6 +57,19 @@ namespace Azimut {
         internal void CheckBroadleaf(int mode){
             season=mode;
             var tree=land.ExampleTree;
+            if(mode==0){
+                var stem=new Point(tree.position.x,tree.position.z);
+                if(!race.Map.AtStem(stem,0))Debug.LogError("Missing tree collider");
+                var probe=new Race(race.Map);
+                probe.Heading=probe.Position.Bearing(stem);
+                double closest=probe.Position.Distance(stem);
+                for(int i=0;i<600;i++){
+                    probe.Step(1.0/60,1,0,true);
+                    closest=Math.Min(closest,probe.Position.Distance(stem));
+                    if(race.Map.AtStem(probe.Position,.2899)){Debug.LogError("Tree penetration");break;}
+                }
+                Debug.Log("Tree clearance in metres "+closest);
+            }
             var target=tree.TransformPoint(new Vector3(0,2,.4f));
             var towardStart=land.World(race.Position)-tree.position;
             var pos=tree.position+towardStart.normalized*tree.localScale.y*3.9f;
@@ -270,7 +283,7 @@ namespace Azimut {
             float back=0;
             if(chase)for(float t=.25f;t<=4;t+=.25f){
                 var pos=p-rot*Vector3.forward*t;
-                if(race.Map.Blocked(new Point(pos.x,pos.z),.2))break;
+                if(race.Map.Blocked(new Point(pos.x,pos.z),.2)||race.Map.AtStem(new Point(pos.x,pos.z),.16))break;
                 back=t;
             }
             eye.transform.SetPositionAndRotation(p+Vector3.up*(1.68f+.29f*back)-rot*Vector3.forward*back,

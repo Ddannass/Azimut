@@ -19,6 +19,7 @@ namespace Azimut {
             cube=Primitive(PrimitiveType.Cube);
             ball=Primitive(PrimitiveType.Sphere);
             Ground();
+            course.ClearStems();
             Populate();
             soilTexture.SetPixels32(soil);
             soilTexture.Apply();
@@ -418,6 +419,7 @@ namespace Azimut {
                     float h=random.Next(75,181)*.1f;var pos=World(p);
                     float yaw=random.Next(90);
 
+                    course.RegisterStem(p,kind==1?h*.022:h*.015);
                     RootShadow(p,1.3f+h*.14f);
                     float width=h*(kind==0?.43f:.68f)+h*.19f*Mathf.Repeat(yaw*.618f,1);
                     if(kind==1){

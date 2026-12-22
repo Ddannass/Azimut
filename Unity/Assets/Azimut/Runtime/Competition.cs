@@ -59,7 +59,7 @@ namespace Azimut {
                 float lane=((i%2==0?1:-1)*(.46f+i*.21f));
                 var offset=rotation*Vector3.right*lane;
                 var side=new Point(p.X+offset.x,p.Z+offset.z);
-                if(!race.Map.Blocked(side,.45))p=side;
+                if(!race.Map.Blocked(side,.45)&&!race.Map.AtStem(side,.3))p=side;
                 b.body.SetPositionAndRotation(land.World(p),rotation);
                 b.spine.localRotation=Quaternion.Euler(r.Elapsed>0?10:2,8*Mathf.Sin((float)r.Distance*1.98f+i),0);
                 for(int j=0;j<2;j++){

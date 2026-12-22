@@ -76,7 +76,7 @@ namespace Azimut {
         public bool Failed;
         public Rival(RaceLine line,int index,int level,bool mass){
             route=line;Position=line.Map.Controls[0];Delay=mass?0:(index+1)*10;
-            speed=new[]{3.35,4.35,5.25}[level]*(.92+.016*((index*7+3)%11));
+            speed=Race.PaceMultiplier*new[]{3.35,4.35,5.25}[level]*(.92+.016*((index*7+3)%11));
         }
         public void Advance(double time){
             if(Failed||Finish>0)return;
