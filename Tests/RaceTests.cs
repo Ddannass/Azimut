@@ -70,6 +70,21 @@ class RaceTests {
         foreach(string code in Course.Presets){
             Check(codes.Add(code),"Duplicate preset");
             var run=new Race(Course.Decode(code));
+            int rough=0;
+            var terrain=run.Map;
+            var copy=Course.Decode(code);
+            for(int x=5;x<terrain.Size;x+=7)for(int z=5;z<terrain.Size;z+=7){
+                var location=new Point(x,z);
+                bool stones=terrain.Scree(location);
+                Check(stones==copy.Scree(location),"Unstable scree "+code);
+                if(!stones)continue;
+                rough++;
+                Check(terrain.Forest&&terrain.RoadKind(location)==0,"Scree on road or sprint "+code);
+                int cover=terrain.Cover(location);
+                double normal=cover==0?.97:cover==1?.86:cover==2?.67:.43;
+                Check(Math.Abs(terrain.Pace(location)-normal*.85)<1e-8,"Scree pace "+code);
+            }
+            Check(terrain.Forest?rough>0:rough==0,"Missing or unexpected scree "+code);
             for(int leg=1;leg<run.Map.Controls.Length;leg++){
                 RunLeg(run);
                 Check(run.InRange,"Preset out of reach");

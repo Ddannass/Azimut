@@ -223,7 +223,7 @@ namespace Azimut {
                 }
                 if(Descriptions[i]==null){
                     int kind=RoadKind(origin);
-                    Descriptions[i]=kind==1?"Дорога":kind>1?"Тропа":new[]{"Луг","Лес","Подлесок","Чаща"}[Cover(origin)];
+                    Descriptions[i]=kind==1?"Дорога":kind>1?"Тропа":Scree(origin)?"Каменистый участок":new[]{"Луг","Лес","Подлесок","Чаща"}[Cover(origin)];
                 }
             }
         }
@@ -440,12 +440,29 @@ namespace Azimut {
             foreach(int t in Roads)distance=Math.Min(distance,Math.Min(Math.Abs(p.Z-t),Math.Abs(p.X-Trail(t,p.Z))));
             return distance;
         }
+        // One deterministic outcrop per eligible 100 m square. Keep its outline
+        // inside that square so map rasterization and movement share a cheap lookup.
+        public bool Scree(Point p){
+            if(!Forest||Imported||p.X<0||p.Z<0||p.X>=Size||p.Z>=Size)return false;
+            int i=(int)p.X/100,j=(int)p.Z/100;
+            uint hash=unchecked((uint)(Seed*1597334677+i*73856093+j*19349663));
+            hash=unchecked((hash^(hash>>16))*2246822519u);
+            hash^=hash>>13;
+            if((hash&3)==0)return false;
+            double x=p.X-100*i-30-((hash>>2)%41),z=p.Z-100*j-30-((hash>>8)%41);
+            if(Math.Abs(x)>27||Math.Abs(z)>27)return false;
+            double u=(hash&16384)==0?x:z,v=(hash&16384)==0?z:x;
+            v+=u*((hash&32768)==0?.46:-.46)+2*Math.Sin(u*.31);
+            u/=15+((hash>>16)%10);v/=8+((hash>>21)%7);
+            return u*u+v*v<1+.12*Math.Sin(x*.83+z*.51)&&!OnRoad(p,3);
+        }
         public double Pace(Point p){
             int path=RoadKind(p);
             if(path!=0)return path==1||path==4?1:.95;
             if(!Forest)return .94;
             int cover=Cover(p);
-            return cover==0?.97:cover==1?.86:cover==2?.67:.43;
+            double basePace=cover==0?.97:cover==1?.86:cover==2?.67:.43;
+            return Scree(p)?basePace*.85:basePace;
         }
 
         public double Trail(int t,double z) { return Forest?t+26*Math.Sin((z+Seed%300)/83+t*.13)+9*Math.Cos(z/36):t; }

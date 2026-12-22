@@ -155,6 +155,11 @@ namespace Azimut {
                 if(path&&road!=3)ink=course.Forest?RGB(67,56,41):RGB(243,212,190);
                 if(course.Park(p)&&!path)ink=RGB(202,226,162);
                 if(road==4)ink=RGB(162,122,82);
+                bool rubble=course.Scree(p);
+                if(rubble&&!contour){
+                    int dx=i%6-((j/6*17+i/6*11)&3),dy=j%6-((i/6*13+j/6*7)&3);
+                    if(dx>=0&&dy>=0&&dx+dy<=1)ink=RGB(33,32,29);
+                }
                 map[k]=ink;
                 Color c=path?(course.Forest?RGB(148,117,84):RGB(102,106,108)):RGB(83,95,54);
                 if(road==4)c=RGB(176,143,98);
@@ -185,7 +190,8 @@ namespace Azimut {
                     c*=path?.89f+.22f*grit:.80f+.40f*grit;
                 }
                 c*=.59f+.52f*patches+.27f*(float)random.NextDouble();
-                c.a=course.Forest?(path?1:cover==0?0:.5f):1;
+                if(rubble)c=Color.Lerp(c,RGB(115,106,94),.76f);
+                c.a=course.Forest?(path?1:rubble?.5f:cover==0?0:.5f):1;
                 soil[k]=c;
             }
             foreach(var b in course.Obstacles){
@@ -514,13 +520,17 @@ namespace Azimut {
                             var q=new Point(p.X+random.Next(-5,6),p.Z+random.Next(-5,6));
                             if(course.OnRoad(q,2)||course.NearControl(q,3))continue;
                             float height=random.Next(22,79)*.01f*(zone==3?2.45f:zone==2?1.6f:1);
-                            Stamp(grass,leaves[3],World(q)-Vector3.up*.08f,new Vector3(zone>1?2.3f:1.3f,height,zone>1?2.3f:1.3f),random.Next(90));
+                            int turn=random.Next(90);
+                            if(course.Imported||zone==1)Stamp(grass,leaves[3],World(q)-Vector3.up*.08f,new Vector3(zone>1?2.3f:1.3f,height,zone>1?2.3f:1.3f),turn);
                         }
                     }
                 }
                 Flush();
             }
-            if(course.Forest&&!course.Imported)Deadwood();
+            if(course.Forest&&!course.Imported){
+                Deadwood();
+                RoughGround(rock,leaves[1],firBark);
+            }
             var white=FlagHalf(true);
             var orange=FlagHalf(false);
             var pole=Primitive(PrimitiveType.Cylinder);

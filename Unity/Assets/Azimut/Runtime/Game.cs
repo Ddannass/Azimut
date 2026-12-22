@@ -135,14 +135,20 @@ namespace Azimut {
         internal void CheckResult(){
             gatePreview=false;
             Load(new Course(true,6,1));weather=0;
-            for(int i=0;i<12000&&!race.Finished;i++){
-                if(race.InRange)race.Punch();
-                else{
-                    race.Heading=race.Position.Bearing(race.Map.Controls[race.Next])+17*Math.Sin(race.Time*.19);
-                    race.Step(.1,1,0,false);
+            var line=new RaceLine(race.Map);
+            foreach(var leg in line.Legs){
+                if(leg==null){Debug.LogError("No route for results check");return;}
+                foreach(var target in leg){
+                    for(int step=0;step<6000;step++){
+                        double remaining=race.Position.Distance(target);
+                        if(remaining<.002)break;
+                        race.Heading=race.Position.Bearing(target);
+                        race.Step(System.Math.Min(.1,remaining/9),1,0,false);
+                    }
                 }
+                if(race.InRange)race.Punch();
             }
-            if(!race.Finished)Debug.LogError("Finish test failed");
+            if(!race.Finished){Debug.LogError("Finish test failed");return;}
             running=false;result="Тестовый забег";Place();
             using(var memory=new System.IO.MemoryStream()){
                 race.SaveRun(memory,weather,gps,runner);memory.Position=0;
@@ -429,13 +435,17 @@ namespace Azimut {
                 float top=center.y+span*.5f+3;
                 float left=center.x-span*.5f;
                 GUI.Box(new Rect(left,top,span,38),"");
-                var names=new[]{"Луг","Лес","Подлесок","Чаща"};
-                var shades=new Color32[]{new Color32(255,215,94,255),new Color32(250,248,241,255),new Color32(171,219,147,255),new Color32(74,169,96,255)};
+                var names=new[]{"Луг","Лес","Подлесок","Чаща","Осыпь"};
+                var shades=new Color32[]{new Color32(255,215,94,255),new Color32(250,248,241,255),new Color32(171,219,147,255),new Color32(74,169,96,255),new Color32(250,248,241,255)};
                 var oldColor=GUI.color;
-                for(int k=0;k<4;k++){
-                    float x=left+8+span*k/4;
+                for(int k=0;k<5;k++){
+                    float x=left+8+span*k/5;
                     GUI.color=shades[k];GUI.DrawTexture(new Rect(x,top+11,15,15),Texture2D.whiteTexture);
-                    GUI.color=oldColor;GUI.Label(new Rect(x+19,top+6,span/4-24,28),names[k],text);
+                    if(k==4){
+                        GUI.color=Color.black;
+                        for(int dot=0;dot<5;dot++)GUI.DrawTexture(new Rect(x+2+(dot%2)*7+(dot==4?3:0),top+13+(dot/2)*4,3,2),Texture2D.whiteTexture);
+                    }
+                    GUI.color=oldColor;GUI.Label(new Rect(x+19,top+6,span/5-20,28),names[k],text);
                 }
             }
             if(gps&&running)Arrow(Paper(race.Position,center,s),race.Heading+race.Paper,new Color(1,.27f,0),12);
