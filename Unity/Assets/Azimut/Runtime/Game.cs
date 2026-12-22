@@ -54,6 +54,13 @@ namespace Azimut {
         int runner;
         readonly string[] names={"Алина","Марк","Вера","Илья"};
         bool gatePreview;
+        internal void CheckFern(){
+            Load(new Course(true,8,173,true,1));
+            var pos=land.FernLocation;
+            athlete.gameObject.SetActive(false);
+            eye.transform.position=pos+new Vector3(.35f,.83f,-1.47f);
+            eye.transform.LookAt(pos+Vector3.up*.32f);
+        }
         internal void CheckBoulder(){
             var b=race.Map.Obstacles[0];
             var point=land.World(new Point(b.X,b.Z));

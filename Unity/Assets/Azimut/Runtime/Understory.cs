@@ -17,11 +17,23 @@ namespace Azimut {
                 var shader=Resources.Load<Shader>("Meadow");
                 if(!shader||!shader.isSupported){Debug.LogError("Meadow unavailable");return;}
                 blades=Keep(new Material(shader));
+                for(int i=0;i<4;i++)fernTypes[i]=Resources.Load<GameObject>("Fern"+i).GetComponentInChildren<MeshFilter>().sharedMesh;
+                int[] variants={3,4,5,11,12,15};
+                for(int i=0;i<variants.Length;i++)tuftTypes[i]=Resources.Load<GameObject>("Tuft"+variants[i]).GetComponentInChildren<MeshFilter>().sharedMesh;
+                fernMaterial=Keep(new Material(Resources.Load<Shader>("Fern")));
+                grassMaterial=Keep(new Material(fernMaterial));
+                grassMaterial.SetFloat("_Grass",1);
+                grassMaterial.mainTexture=Resources.Load<Texture2D>("GrassColor");
+                grassMaterial.SetTexture("_Mask",Resources.Load<Texture2D>("GrassMask"));
+                fernMaterial.mainTexture=Resources.Load<Texture2D>("FernColor");
+                fernMaterial.SetTexture("_Mask",Resources.Load<Texture2D>("FernMask"));
             }
             blades.SetFloat("_Wind",clock);
+            fernMaterial.SetFloat("_Wind",clock);
+            grassMaterial.SetFloat("_Wind",clock);
             int x=Mathf.FloorToInt(player.x/8),z=Mathf.FloorToInt(player.z/8);
             if(x==cellX&&z==cellZ)return;
-            cellX=x;cellZ=z;
+            cellX=x;cellZ=z;nearest=float.MaxValue;
             for(int j=z-3;j<=z+3;j++)for(int i=x-3;i<=x+3;i++){
                 int k=(i+7)%7+7*((j+7)%7);
                 var key=new Vector2Int(i,j);
@@ -29,33 +41,37 @@ namespace Azimut {
                 if(!plots[k]){
                     plots[k]=Keep(new Mesh());plots[k].MarkDynamic();
                     AddMesh(plots[k],blades);
+                    fernPlots[k]=Keep(new Mesh());fernPlots[k].MarkDynamic();
+                    AddMesh(fernPlots[k],fernMaterial);
+                    tuftPlots[k]=Keep(new Mesh());tuftPlots[k].MarkDynamic();
+                    AddMesh(tuftPlots[k],grassMaterial);
                 }
-                keys[k]=key;Grow(plots[k],i,j);
+                keys[k]=key;ferns.Clear();tufts.Clear();Grow(plots[k],i,j);
+                tuftPlots[k].Clear();
+                if(tufts.Count>0)tuftPlots[k].CombineMeshes(tufts.ToArray());
+                fernPlots[k].Clear();
+                if(ferns.Count>0)fernPlots[k].CombineMeshes(ferns.ToArray());
+                foreach(var fern in ferns){
+                    Vector3 pos=fern.transform.GetColumn(3);
+                    float d=(pos-player).sqrMagnitude;
+                    if(fern.mesh==fernTypes[0]&&d<nearest){nearest=d;FernLocation=pos;}
+                }
             }
         }
-        // Five arching fronds with paired, tapered leaflets on each stem.
+        readonly Mesh[] fernPlots=new Mesh[49],fernTypes=new Mesh[4];
+        readonly List<CombineInstance> ferns=new List<CombineInstance>(16);
+        readonly Mesh[] tuftPlots=new Mesh[49],tuftTypes=new Mesh[6];
+        readonly List<CombineInstance> tufts=new List<CombineInstance>(150);
+        Material fernMaterial,grassMaterial;
+        public Vector3 FernLocation {get;private set;}
+        float nearest;
         void Fern(Vector3 foot,float size,float angle){
-            for(int f=0;f<5;f++){
-                float a=angle+f*2.4f;
-                var dir=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
-                var side=new Vector3(-dir.z,0,dir.x);
-                float span=size*(.72f+.07f*f);
-                var prev=foot;
-                for(int k=1;k<=8;k++){
-                    float t=k*.125f;
-                    var mid=foot+span*(dir*t+Vector3.up*(1.85f*t-1.25f*t*t));
-                    Color32 green=Color.Lerp(RGB(42,73,30),RGB(151,181,70),t);
-                    green.a=(byte)(t*170);
-                    stems.Add(prev-side*.009f);stems.Add(prev+side*.009f);stems.Add(mid+dir*.024f);
-                    tones.Add(green);tones.Add(green);tones.Add(green);
-                    if(k>1)for(int sign=-1;sign<=1;sign+=2){
-                        stems.Add(prev);stems.Add(mid);
-                        stems.Add(mid+span*(side*(sign*.24f*Mathf.Sin(t*2.95f))+dir*.11f+Vector3.up*.034f));
-                        tones.Add(green);tones.Add(green);tones.Add(green);
-                    }
-                    prev=mid;
-                }
-            }
+            if(ferns.Count>=16)return;
+            var instance=new CombineInstance();
+            int type=(int)Mathf.Repeat(foot.x*19+foot.z*71,4);
+            instance.mesh=fernTypes[type];
+            instance.transform=Matrix4x4.TRS(foot+Vector3.up*.03f,Quaternion.Euler(0,angle*57,0),Vector3.one*(size*2.7f));
+            ferns.Add(instance);
         }
         // Low stone with a dark skirt. Alpha zero keeps it still in the wind.
         void Gravel(Vector3 center,float size,float angle){
@@ -92,26 +108,18 @@ namespace Azimut {
                 float patch=Mathf.PerlinNoise(x*.22f,z*.22f);
                 if(zone==1&&patch<.30f||zone!=0&&rng.NextDouble()>.74)continue;
                 var foot=World(point)-Vector3.up*.034f;
-                if(road==0&&zone>0&&patch>.48f&&n%15==0){
+                if(road==0&&zone>0&&patch>.48f&&n%15==0&&!course.NearControl(point,2)&&!course.Blocked(point,.6)){
                     Fern(foot,.38f+patch*.47f,x+z);continue;
                 }
-                bool dry=rng.Next(9)==0;
-                Color leaf=dry?RGB(187,157,86):zone==0?RGB(158,174,64):zone==1?RGB(116,142,58):RGB(78,123,52);
-                float height=(.16f+.28f*patch)*(zone==1?.88f:zone==3?1.55f:1);
-                if(road!=0)height*=.42f;
-                leaf*=.8f+(float)rng.NextDouble()*.38f;
-                Color32 baseTone=leaf*.48f;baseTone.a=0;
-                Color32 tipTone=leaf*1.14f;tipTone.a=255;
-                for(int b=0;b<8;b++){
-                    float a=(float)rng.NextDouble()*6.2832f;
-                    var outwards=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
-                    var w=new Vector3(-outwards.z,0,outwards.x)*(.008f+.013f*patch);
-                    float h=height*(.45f+(float)rng.NextDouble()*.78f);
-                    var rootPos=foot+outwards*.073f;
-                    stems.Add(rootPos-w);stems.Add(rootPos+w);
-                    stems.Add(rootPos+Vector3.up*h+outwards*(height*.64f));
-                    tones.Add(baseTone);tones.Add(baseTone);tones.Add(tipTone);
-                }
+                // Keep both tall clumps and short shoots across the whole cell.
+                if(tufts.Count>=150||n%3!=0)continue;
+                int type=(int)Mathf.Repeat(x*37+z*13,6);
+                if(road!=0||n%12==0)type=3+type%3;
+                float scale=(1.12f+.94f*patch)*(zone==1?.88f:1);
+                var shape=new Vector3(2.7f,road==0?1.12f:.42f,2.7f)*scale;
+                if(type>=3)shape*=1.72f;
+                tufts.Add(new CombineInstance{mesh=tuftTypes[type],transform=Matrix4x4.TRS(
+                    foot+Vector3.up*.025f,Quaternion.Euler(0,x*113+z*73,0),shape)});
             }
             if(stems.Count==0)return;
             while(indices.Count<stems.Count)indices.Add(indices.Count);

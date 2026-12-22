@@ -28,6 +28,8 @@ namespace Azimut {
                 Graphics.Blit(src,variants[i],seasonPass);
                 RenderTexture.active=old;mat.mainTexture=variants[i];
             }
+            if(grassMaterial)grassMaterial.SetFloat("_Season",mode);
+            if(fernMaterial)fernMaterial.SetFloat("_Season",mode);
             if(blades)blades.SetFloat("_Season",mode);
         }
     }
