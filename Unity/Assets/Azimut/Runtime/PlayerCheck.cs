@@ -19,6 +19,22 @@ namespace Azimut {
         IEnumerator Start(){
             string folder=Path.Combine(Application.persistentDataPath,"Checks");
             Directory.CreateDirectory(folder);
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-checkDisplay")>=0){
+                int width=Screen.width,height=Screen.height;
+                var desktop=Screen.currentResolution;
+                for(int i=0;i<2;i++){
+                    game.ToggleDisplay();
+                    for(int j=0;j<25;j++)yield return null;
+                    if(Screen.fullScreen!=(i==0)||Screen.width!=(i==0?desktop.width:width)||Screen.height!=(i==0?desktop.height:height))errors++;
+                    Debug.Log("Display test "+Screen.fullScreenMode+" "+Screen.width+"x"+Screen.height);
+                    yield return new WaitForEndOfFrame();
+                    var shot=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+                    shot.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);shot.Apply();
+                    File.WriteAllBytes(Path.Combine(folder,i==0?"FullScreen.png":"Window.png"),shot.EncodeToPNG());
+                    Destroy(shot);
+                }
+                Debug.Log("Display errors "+errors);Application.Quit(errors==0?0:1);yield break;
+            }
 
             for(int i=0;i<31;i++){
                 string name=i==30?"Boulder":i==29?"Stride":i==28?"Track":i==0?"Forest":i==1?"Sprint":i==2?"Flag":i==3?"Run":i==4?"Menu":i==5?"Clear":i==6?"Cloud":i==7?"Fog":i==8?"Rain":i==9?"Gate":i==10?"Result":i==11?"Ring":i==12?"Zigzag":i==13?"Parks":i==14?"Catalog":i==15?"Planner":new[]{"Autumn","Snow","Night","Spring","Options","Outfit","Mass","Replay","Import","Protocol","Network","Pad"}[i-16];

@@ -262,7 +262,18 @@ namespace Azimut {
         }
         int splitPage;
         void OnApplicationFocus(bool focus){if(!focus&&running){paused=true;Lock(false);}}
+        int windowWidth=1280,windowHeight=720;
+        internal void ToggleDisplay(){
+            if(Screen.fullScreen){
+                Screen.SetResolution(windowWidth,windowHeight,FullScreenMode.Windowed);
+            }else{
+                windowWidth=Screen.width;windowHeight=Screen.height;
+                var desktop=Screen.currentResolution;
+                Screen.SetResolution(desktop.width,desktop.height,FullScreenMode.FullScreenWindow);
+            }
+        }
         void Update(){
+            if(!Application.isEditor&&Input.GetKeyDown(KeyCode.F11))ToggleDisplay();
             PollPair();Conditions();
             if(playback&&playing){
                 cursorTime=Math.Min(EndTime,cursorTime+Time.unscaledDeltaTime*8);
@@ -409,7 +420,10 @@ namespace Azimut {
                 var menuTint=GUI.color;GUI.color=new Color(.025f,.075f,.09f,.76f);
                 GUI.DrawTexture(new Rect(22,12,400,554),Texture2D.whiteTexture);GUI.color=menuTint;
                 GUILayout.BeginArea(new Rect(42,22,360,534));
+                GUILayout.BeginHorizontal();
                 GUILayout.Label("АЗИМУТ",title);
+                if(!Application.isEditor&&GUILayout.Button(Screen.fullScreen?"В окно · F11":"На весь экран · F11",button,GUILayout.Width(182),GUILayout.Height(32)))ToggleDisplay();
+                GUILayout.EndHorizontal();
                 if(pairPanel)PairPanel();
                 else if(library)LibraryPanel();
                 else if(importing)ImportPanel();

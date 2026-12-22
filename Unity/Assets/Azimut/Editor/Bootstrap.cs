@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -81,6 +81,10 @@ namespace Azimut.Editor {
         [MenuItem("Azimut/Build Windows x64")]
         public static void Windows(){
             Prepare();
+            PlayerSettings.resizableWindow=true;
+            PlayerSettings.allowFullscreenSwitch=true;
+            PlayerSettings.fullScreenMode=FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution=true;
             Directory.CreateDirectory("Builds/Windows");
             var report=BuildPipeline.BuildPlayer(new[]{Scene},"Builds/Windows/Azimut.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
             if(report.summary.result!=BuildResult.Succeeded)throw new InvalidOperationException(report.summary.result.ToString());
