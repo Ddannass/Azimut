@@ -92,6 +92,8 @@ namespace Azimut {
                 float alpha=c.a;c*=1-.36f*t*t;c.a=alpha;soil[k]=c;
             }
         }
+        Vector3[] floorGrid;
+        int floorCells;
         void Ground(){
             int n=course.Forest?240:50;
             var verts=new Vector3[(n+1)*(n+1)];
@@ -104,6 +106,7 @@ namespace Azimut {
                 tris[t++]=k;tris[t++]=k+n+1;tris[t++]=k+1;
                 tris[t++]=k+1;tris[t++]=k+n+1;tris[t++]=k+n+2;
             }
+            floorGrid=verts;floorCells=n;
             var terrain=Keep(new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32});
             terrain.vertices=verts;terrain.triangles=tris;terrain.uv=uv;terrain.RecalculateNormals();terrain.RecalculateTangents();
             var ground=Keep(new Texture2D(pixels,pixels,TextureFormat.RGBA32,true));

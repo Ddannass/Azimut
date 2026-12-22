@@ -54,6 +54,17 @@ Shader "Azimut/ScannedGround" {
      half3 normal=(tex2D(_DuffN,a).rgb*2-1)*weights.x+rn*path+(tex2D(_GrassN,c).rgb*2-1)*meadow;
      half3 tint=lerp(terrain.rgb,.5,.38);
      half3 surface=detail*tint*lerp(1.48,2.0,path);
+     // Break up repeated forest tiles with moss on irregular patches of soil.
+     half3 flecks=tex2D(_Grass,b*2.7).rgb;
+     half damp=tex2D(_Dust,c*.34).g+.36*floorTex.g+.16*flecks.g;
+     float2 cell=p*.29;
+     float2 r=frac(cell);r=r*r*(3-2*r);
+     float2 h=floor(cell);
+     float4 n=frac(sin(dot(h,float2(17.3,53.7))+float4(0,17.3,53.7,71))*4375.2);
+     half patchiness=lerp(lerp(n.x,n.y,r.x),lerp(n.z,n.w,r.x),r.y);
+     half moss=smoothstep(.31,.77,patchiness+(damp-.6)*.27)*weights.x;
+     half3 mat=lerp(flecks,grass,.38)*half3(.60,.86,.46);
+     surface=lerp(surface,mat,moss*(_Season==1?.22:.49));
      if(_Season!=1)surface*=lerp(half3(.81,1,.91),half3(1,1,1),path);
      if(_Season==2)surface=terrain.rgb*(.72+.24*detail)*lerp(1,.76,path);
      s.albedo=lerp(terrain.rgb,surface,.84)*_BaseColor.rgb;

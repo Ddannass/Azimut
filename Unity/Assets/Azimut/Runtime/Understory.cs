@@ -88,6 +88,72 @@ namespace Azimut {
                 var swap=axis;axis=side;side=-swap;
             }
         }
+        // Follow the same diagonal as the rendered terrain, even on steep slopes.
+        Vector3 Surface(float x,float z){
+            float u=Mathf.Clamp(x*floorCells/course.Size,0,floorCells);
+            float v=Mathf.Clamp(z*floorCells/course.Size,0,floorCells);
+            int i=Mathf.Min((int)u,floorCells-1),j=Mathf.Min((int)v,floorCells-1);
+            int stride=floorCells+1,k=j*stride+i;
+            u-=i;v-=j;
+            float a=floorGrid[k].y,b=floorGrid[k+1].y,c=floorGrid[k+stride].y,d=floorGrid[k+stride+1].y;
+            float y=u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
+            return new Vector3(x,y,z);
+        }
+        void Triangle(Vector3 a,Vector3 b,Vector3 c,Color32 root,Color32 tip){
+            stems.Add(a);stems.Add(b);stems.Add(c);
+            tones.Add(root);tones.Add(root);tones.Add(tip);
+        }
+        void Litter(Vector3 p,float seed,float lush){
+            var dir=new Vector3(Mathf.Cos(seed),0,Mathf.Sin(seed));
+            var side=Vector3.Cross(dir,Vector3.up);
+            float f=Mathf.Repeat(seed*.371f,1);
+            Color32 dry=Color.Lerp(RGB(109,86,54),RGB(180,147,87),f);dry.a=0;
+            var mid=p+Vector3.up*.009f;
+            float size=.028f+f*.027f;
+            var a=mid-dir*size;var b=mid+dir*size*1.25f+Vector3.up*.009f;
+            var ridge=mid+Vector3.up*.006f;
+            var vein=new Color32(144,112,62,0);
+            if(f>.32f)for(int i=-1;i<=1;i+=2){
+                var edge=mid+i*side*size*.49f;
+                var baseEdge=edge-dir*size*.64f;
+                var tipEdge=edge+dir*size*.38f;
+                Triangle(a,baseEdge,ridge,dry,vein);
+                Triangle(baseEdge,tipEdge,ridge,dry,vein);
+                Triangle(b,tipEdge,ridge,dry,vein);
+            }
+            if(f<.065f){
+                var start=mid;
+                var bark=new Color32(69,45,27,0);
+                var light=new Color32(121,89,54,0);
+                for(int k=0;k<4;k++){
+                    var end=start+dir*.14f+side*(k==2?.048f:-.018f);
+                    end=Surface(end.x,end.z)+Vector3.up*.015f;
+                    var width=side*(.018f-.003f*k);
+                    var high=Vector3.up*(.018f-.003f*k);
+                    for(int s=-1;s<=1;s+=2){
+                        Triangle(start+s*width,end+s*width,start+high,bark,light);
+                        Triangle(start+high,end+high,end+s*width,light,bark);
+                    }
+                    if(k==2)Triangle(start+width,start+high,start+side*.12f+dir*.10f,bark,light);
+                    start=end;
+                }
+            }
+            if(lush<.38f)return;
+            Color32 low=new Color32(88,86,42,0);
+            for(int i=0;i<10;i++){
+                var offset=dir*(.016f*i)+side*(.06f*f);
+                var foot=Surface(p.x+offset.x,p.z+offset.z)-Vector3.up*.008f;
+                float h=(.072f+.24f*Mathf.Repeat(f+i*.618f,1))*lush;
+                var bend=dir*h*.32f;
+                var knee=foot+Vector3.up*(h*.62f)+bend*.5f;
+                var blade=side*(.002f+.004f*f);
+                var green=new Color32(116,(byte)(122+lush*37),61,70);
+                Triangle(foot-blade,foot+blade,knee+blade,low,green);
+                Triangle(knee+blade,knee-blade,foot-blade,green,low);
+                Triangle(knee-blade,knee+blade,foot+Vector3.up*h+bend*1.7f,green,new Color32(163,166,69,255));
+                dir=side*.675f-dir*.738f;side=Vector3.Cross(dir,Vector3.up);
+            }
+        }
         void Grow(Mesh m,int i,int j){
             m.Clear();stems.Clear();tones.Clear();
             if(i<0||j<0||i*8>=course.Size||j*8>=course.Size)return;
@@ -106,6 +172,8 @@ namespace Azimut {
                 }
                 int zone=course.Cover(point);
                 float patch=Mathf.PerlinNoise(x*.22f,z*.22f);
+                if(road==0&&!course.Imported&&zone>0&&n%2==0)
+                    Litter(Surface(x,z),x*17+z*11,patch);
                 if(zone==1&&patch<.30f||zone!=0&&rng.NextDouble()>.74)continue;
                 var foot=World(point)-Vector3.up*.034f;
                 if(road==0&&zone>0&&patch>.48f&&n%15==0&&!course.NearControl(point,2)&&!course.Blocked(point,.6)){
