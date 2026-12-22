@@ -122,13 +122,13 @@ namespace Azimut {
         Vector3[] floorGrid;
         int floorCells;
         void Ground(){
-            int n=course.Forest?240:50;
+            int n=course.TerrainCells;
             var verts=new Vector3[(n+1)*(n+1)];
             var uv=new Vector2[verts.Length];var tris=new int[n*n*6];int t=0;
             for(int j=0;j<=n;j++)for(int i=0;i<=n;i++){
                 int k=j*(n+1)+i;
                 uv[k]=new Vector2((float)i/n,(float)j/n);
-                verts[k]=World(new Point(uv[k].x*course.Size,uv[k].y*course.Size));
+                verts[k]=World(new Point((double)i*course.Size/n,(double)j*course.Size/n));
                 if(j==n||i==n)continue;
                 tris[t++]=k;tris[t++]=k+n+1;tris[t++]=k+1;
                 tris[t++]=k+1;tris[t++]=k+n+1;tris[t++]=k+n+2;
@@ -203,6 +203,7 @@ namespace Azimut {
                     map[(cy+y)*pixels+cx+x]=course.Forest||Mathf.Abs(x)==w||Mathf.Abs(y)==d?RGB(35,38,38):RGB(157,157,157);
                 }
             }
+            if(course.Forest&&!course.Imported)DownhillMarks(map);
             if(course.Imported)ImageConversion.LoadImage(Chart,course.Picture);
             else {Chart.SetPixels32(map);Chart.Apply();}
             soilTexture=ground;
@@ -217,6 +218,36 @@ namespace Azimut {
             floorMaterial=floor;AddMesh(terrain,floor);
         }
 
+        void DownhillMarks(Color32[] map){
+            var brown=RGB(186,119,60);
+            double step=(double)course.Size/pixels;
+            int marks=0;
+            for(int y=30;y<pixels-24;y+=54)for(int x=30;x<pixels-24;x+=54){
+                int best=-1;
+                double score=0,dx=0,dz=0;
+                for(int j=y-17;j<=y+17;j++)for(int i=x-17;i<=x+17;i++){
+                    var ink=map[j*pixels+i];if(ink.r!=brown.r||ink.g!=brown.g||ink.b!=brown.b)continue;
+                    double u=(i+.5)*step,v=(j+.5)*step;
+                    double a=course.Elevation(new Point(u-2,v))-course.Elevation(new Point(u+2,v));
+                    double b=course.Elevation(new Point(u,v-2))-course.Elevation(new Point(u,v+2));
+                    double slope=System.Math.Sqrt(a*a+b*b);
+                    if(slope<.22||slope>1.35||slope<=score)continue;
+                    if(course.OnRoad(new Point(u,v),8))continue;
+                    dx=a/slope;dz=b/slope;score=slope;best=j*pixels+i;
+                }
+                if(best<0)continue;
+                int startX=best%pixels,startY=best/pixels;
+                double h=course.Elevation(new Point((startX+.5)*step,(startY+.5)*step));
+                int endX=startX+(int)System.Math.Round(dx*5),endY=startY+(int)System.Math.Round(dz*5);
+                if(course.Elevation(new Point((endX+.5)*step,(endY+.5)*step))>=h)continue;
+                for(int t=1;t<=10;t++){
+                    int i=startX+(int)System.Math.Round(dx*t*.5),j=startY+(int)System.Math.Round(dz*t*.5);
+                    map[j*pixels+i]=brown;
+                }
+                marks++;
+            }
+            if(course.Rugged)Debug.Log("Downhill marks "+marks);
+        }
         Material ScanMaterial(bool stone){
             var mat=Keep(new Material(Resources.Load<Shader>("ScannedGround")));
             mat.SetFloat("_Size",course.Size);
@@ -571,4 +602,3 @@ namespace Azimut {
         }
     }
 }
-

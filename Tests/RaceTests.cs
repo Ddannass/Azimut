@@ -70,6 +70,24 @@ class RaceTests {
         foreach(string code in Course.Presets){
             Check(codes.Add(code),"Duplicate preset");
             var run=new Race(Course.Decode(code));
+            if(run.Map.Forest){
+                var hilly=Course.Decode("H"+code.Substring(1));
+                Check(hilly!=null&&hilly.Rugged&&!run.Map.Rugged,"Terrain version");
+                var again=Course.Decode(hilly.Code);
+                for(int cp=0;cp<hilly.Controls.Length;cp++)
+                    Check(hilly.Controls[cp].Distance(run.Map.Controls[cp])==0,"Control moved");
+                double lo=999,hi=-999;
+                for(int x=0;x<1200;x+=10)for(int z=0;z<1200;z+=10){
+                    double a=hilly.Elevation(new Point(x,z)),d=hilly.Elevation(new Point(x+2,z+2));
+                    double b=hilly.Elevation(new Point(x+2,z)),c=hilly.Elevation(new Point(x,z+2));
+                    var left=new Point(x+.5,z+.5);var right=new Point(x+1.5,z+1.5);
+                    Check(Math.Abs(hilly.Elevation(left)-(.5*a+.25*b+.25*c))<1e-6,"Lower facet");
+                    Check(Math.Abs(hilly.Elevation(right)-(.5*d+.25*b+.25*c))<1e-6,"Upper facet");
+                    Check(again.Elevation(left)==hilly.Elevation(left),"Relief code mismatch");
+                    lo=Math.Min(lo,a);hi=Math.Max(hi,a);
+                }
+                Console.WriteLine("{0} relief range {1:F1} m",hilly.Code,hi-lo);
+            }
             int rough=0;
             var terrain=run.Map;
             var copy=Course.Decode(code);

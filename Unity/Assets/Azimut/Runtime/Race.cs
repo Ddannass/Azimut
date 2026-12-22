@@ -59,7 +59,7 @@ namespace Azimut {
         string originalMap,planCode;
         public bool Custom {get{return planCode!=null;}}
         public string Code {get{return planCode??BaseCode;}}
-        public string BaseCode { get{return originalMap??(Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"")+(Style==0?"":"ABC"[Style-1].ToString());} }
+        public string BaseCode { get{return originalMap??(Rugged?"H":Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"")+(Style==0?"":"ABC"[Style-1].ToString());} }
         public Course Plan(Point[] points){
             if(points==null||points.Length<3||points.Length>32)return null;
             string full=BaseCode+"~";
@@ -105,10 +105,10 @@ namespace Azimut {
             bool separate=code.Length==9&&code[8]=='D';
             if(separate)code=code.Substring(0,8);
             int count,seed;
-            if(code.Length!=8||(code[0]!='S'&&code[0]!='F')||code[3]!='-'||
+            if(code.Length!=8||(code[0]!='S'&&code[0]!='F'&&code[0]!='H')||code[3]!='-'||
                !int.TryParse(code.Substring(1,2),out count)||!int.TryParse(code.Substring(4),out seed)||
                count<6||count>12||count%2!=0||seed<0||(seed==0&&count!=8))return null;
-            var map=new Course(code[0]=='F',count,seed,separate,style);
+            var map=new Course(code[0]!='S',count,seed,separate,style,code[0]=='H');
             return map.Code==original?map:null;
         }
         Point[] Generate(int count){
@@ -146,12 +146,13 @@ namespace Azimut {
             points[count+1]=points[0];
             return points;
         }
-        public Course(bool forest,int count=8,int seed=0,bool separate=false,int style=0) {
+        public Course(bool forest,int count=8,int seed=0,bool separate=false,int style=0,bool rugged=false) {
             if(style<0||style>3)throw new ArgumentOutOfRangeException();Style=style;
             if(count<6||count>12||count%2!=0||seed<0||seed>9999||(seed==0&&count!=8))throw new ArgumentOutOfRangeException();
             Seed=seed;
             Forest=forest;
             Size=forest?1200:500;
+            if(forest&&rugged)BuildRelief();
             Roads=forest?new[]{160,390,600,805,1040}:new[]{50,150,250,350,450};
             if(Style!=0){
                 if(Forest)Roads=Style==3?new[]{243,925}:new[]{175,560,1010};
@@ -473,7 +474,43 @@ namespace Azimut {
             foreach(int t in Roads)if(Math.Abs(p.Z-t)<half||Math.Abs(p.X-Trail(t,p.Z))<half)return true;
             return false;
         }
-        public double Elevation(Point p) {
+        float[] relief;
+        public bool Rugged {get{return relief!=null;}}
+        public int TerrainCells {get{return Rugged?Size/2:Forest?240:50;}}
+        void BuildRelief(){
+            int n=Size/2;
+            relief=new float[(n+1)*(n+1)];
+            for(int j=0;j<=n;j++)for(int i=0;i<=n;i++)
+                relief[j*(n+1)+i]=(float)(1.38*BaseHeight(new Point(2*i,2*j)));
+            var rng=new Random(Seed^194071);
+            for(int k=0;k<196;k++){
+                double cx=rng.Next(20,Size-20),cz=rng.Next(20,Size-20);
+                double angle=rng.NextDouble()*Math.PI,c=Math.Cos(angle),s=Math.Sin(angle);
+                bool gully=k<32;
+                double length=gully?rng.Next(74,146):rng.Next(26,66);
+                double width=gully?rng.Next(18,34):length*(.55+.45*rng.NextDouble());
+                double height=gully?-.31*width:width*(.16+.15*rng.NextDouble())*(k%3==0?-1:1);
+                double radius=length+width;
+                for(int j=Math.Max(0,(int)((cz-radius)/2));j<=n&&2*j<=cz+radius;j++)
+                for(int i=Math.Max(0,(int)((cx-radius)/2));i<=n&&2*i<=cx+radius;i++){
+                    double x=2*i-cx,z=2*j-cz,u=(x*c+z*s)/length;
+                    if(Math.Abs(u)>=1)continue;
+                    double v=(z*c-x*s)/width+(gully?.39*Math.Sin(4*u):0);
+                    double f=1-u*u-v*v;
+                    if(f>0)relief[j*(n+1)+i]+=(float)(height*f*f);
+                }
+            }
+        }
+        public double Elevation(Point p){
+            if(!Rugged)return BaseHeight(p);
+            int n=TerrainCells;
+            double x=Math.Min(n,Math.Max(0,p.X*.5)),z=Math.Min(n,Math.Max(0,p.Z*.5));
+            int i=Math.Min(n-1,(int)x),j=Math.Min(n-1,(int)z),k=j*(n+1)+i;
+            x-=i;z-=j;
+            double a=relief[k],b=relief[k+1],c=relief[k+n+1],d=relief[k+n+2];
+            return x+z<=1?a+(b-a)*x+(c-a)*z:d+(c-d)*(1-x)+(b-d)*(1-z);
+        }
+        double BaseHeight(Point p) {
             if(!Forest||Imported)return 0;
             p=new Point(p.X+Seed%431,p.Z+(Seed*13)%517);
             return 9*Math.Sin(p.X/78)*Math.Cos(p.Z/92)+4*Math.Sin((p.X+p.Z)/44)+1.4*Math.Cos(p.Z/21);

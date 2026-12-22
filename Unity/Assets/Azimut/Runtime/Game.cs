@@ -107,6 +107,29 @@ namespace Azimut {
             eye.transform.position=pos+Vector3.up*1.7f;
             eye.transform.LookAt(point+Vector3.up*(float)b.H*.38f);
         }
+        internal void CheckRelief(bool chart){
+            if(chart){gatePreview=false;Load(Course.Decode("H08-0173DA"));CheckMenu();return;}
+            gatePreview=true;running=false;athlete.gameObject.SetActive(false);
+            var map=race.Map;
+            double best=0;
+            Point site=default(Point),target=default(Point);
+            for(int j=60;j<map.Size-60;j+=8)for(int i=60;i<map.Size-60;i+=8){
+                var p=new Point(i,j);
+                if(map.Cover(p)!=0||map.Blocked(p,2))continue;
+                for(int k=0;k<8;k++){
+                    double a=k*Math.PI/4;
+                    var q=new Point(i+52*Math.Cos(a),j+52*Math.Sin(a));
+                    double drop=map.Elevation(p)-map.Elevation(q);
+                    if(drop<=best||map.Cover(q)>1||map.CrossesStem(p,q))continue;
+                    best=drop;site=p;target=q;
+                }
+            }
+            if(best<5)Debug.LogError("No hillside found");
+            Debug.Log("Hillside drop "+best+" m at "+site.X+","+site.Z);
+            var pos=land.World(site);land.Meadow(pos,seconds);
+            eye.transform.position=pos+Vector3.up*1.68f;
+            eye.transform.LookAt(land.World(target)+Vector3.up*5);
+        }
         internal void CheckTrack(){
             gatePreview=true;running=false;season=lightMode=weather=0;
             Load(new Course(true,8,173,true,1));
@@ -520,14 +543,17 @@ namespace Azimut {
                         if(map.Custom){
                             if(GUILayout.Button(map.Imported?"К встроенной карте":"Вернуться к исходной карте",button))Load(map.Imported?new Course(map.Forest):Course.Decode(map.BaseCode));
                         }else{
-                        if(GUILayout.Button("Схема · "+map.Layout+"   ›",button))
-                            Load(new Course(map.Forest,map.Count,map.Seed,map.Separate,(map.Style+1)%4));
                         GUILayout.BeginHorizontal();
-                        if(GUILayout.Button(map.Count+" КП   ›",button))Load(new Course(map.Forest,map.Count==12?6:map.Count+2,Math.Max(1,map.Seed),map.Separate,map.Style));
-                        if(GUILayout.Button("Новая дистанция",button))Load(new Course(map.Forest,map.Count,1+(map.Seed+UnityEngine.Random.Range(0,9998))%9999,map.Separate,map.Style));
+                        if(map.Forest&&GUILayout.Button(map.Rugged?"Рельеф · сложный":"Рельеф · плавный",button))
+                            Load(new Course(true,map.Count,map.Seed,map.Separate,map.Style,!map.Rugged));
+                        if(GUILayout.Button("Схема · "+map.Layout+"   ›",button))
+                            Load(new Course(map.Forest,map.Count,map.Seed,map.Separate,(map.Style+1)%4,map.Rugged));GUILayout.EndHorizontal();
+                        GUILayout.BeginHorizontal();
+                        if(GUILayout.Button(map.Count+" КП   ›",button))Load(new Course(map.Forest,map.Count==12?6:map.Count+2,Math.Max(1,map.Seed),map.Separate,map.Style,map.Rugged));
+                        if(GUILayout.Button("Новая дистанция",button))Load(new Course(map.Forest,map.Count,1+(map.Seed+UnityEngine.Random.Range(0,9998))%9999,map.Separate,map.Style,map.Rugged));
                         GUILayout.EndHorizontal();
                         if(GUILayout.Button(map.Separate?"Старт и финиш в разных местах   ›":"Старт и финиш в одном месте   ›",button))
-                            Load(new Course(map.Forest,map.Count,map.Seed,!map.Separate,map.Style));
+                            Load(new Course(map.Forest,map.Count,map.Seed,!map.Separate,map.Style,map.Rugged));
                         GUILayout.BeginHorizontal();
                         entry=GUILayout.TextField(entry,10,GUILayout.Width(125),GUILayout.Height(26));
                         if(GUILayout.Button("Открыть по коду",button)){
