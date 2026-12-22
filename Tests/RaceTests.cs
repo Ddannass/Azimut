@@ -100,6 +100,17 @@ class RaceTests {
                     Check(test.Position.Distance(tree)>1,"Reverse from trunk");
                 }else Check(test.Position.Z>tree.Z+2,"Slide around tree");
             }
+            foreach(bool leap in new[]{false,true}){
+                flat.ClearStems();
+                var runner=new Race(flat);runner.Heading=0;
+                var start=runner.Position;
+                for(int n=-10;n<=10;n++)
+                    flat.RegisterStem(new Point(start.X+n*.23,start.Z+3.5),.22,.47);
+                if(leap)runner.Jump();
+                for(int frame=0;frame<fps;frame++)runner.Step(1.0/fps,1,0,true);
+                Check(leap?runner.Position.Z>start.Z+7:Math.Abs(runner.Distance-2.99)<.001,"Log crossing");
+            }
+            flat.ClearStems();
             Race jump=new Race(new Course(false));
             Check(jump.Jump()&&!jump.Jump(),"Double jump");
             jump.Step(.37,1,0,false);

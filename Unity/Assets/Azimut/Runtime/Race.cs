@@ -251,14 +251,15 @@ namespace Azimut {
         // Visual stems are registered at placement, separately from map obstacles.
         // Each movement substep is shorter than 0.46 m. Pad cells for that sweep.
         struct Stem {
+            public double Height;
             public Point Center;
             public double Radius;
         }
         readonly Dictionary<int,List<Stem>> woodland=new Dictionary<int,List<Stem>>();
         int CellKey(Point p){return (int)Math.Floor(p.X/4)+4096*(int)Math.Floor(p.Z/4);}
         public void ClearStems(){woodland.Clear();}
-        public void RegisterStem(Point center,double radius){
-            var stem=new Stem{Center=center,Radius=radius};
+        public void RegisterStem(Point center,double radius,double height=double.PositiveInfinity){
+            var stem=new Stem{Center=center,Radius=radius,Height=height};
             double span=radius+1.1;
             for(int x=(int)Math.Floor((center.X-span)/4);x<=(int)Math.Floor((center.X+span)/4);x++)
                 for(int z=(int)Math.Floor((center.Z-span)/4);z<=(int)Math.Floor((center.Z+span)/4);z++){
@@ -300,7 +301,7 @@ namespace Azimut {
             return false;
         }
         // Sweep to first contact, then slide the remainder along the tangent.
-        internal Point AvoidStems(Point start,Point end){
+        internal Point AvoidStems(Point start,Point end,double lift=0){
             List<Stem> cell;
             if(!woodland.TryGetValue(CellKey(start),out cell))return end;
             var p=start;
@@ -310,6 +311,7 @@ namespace Azimut {
                 double first=1;
                 Point center=default(Point);
                 foreach(var tree in cell){
+                    if(lift>=tree.Height)continue;
                     double a=p.X-tree.Center.X,b=p.Z-tree.Center.Z,r=tree.Radius+.29;
                     double dot=a*x+b*z;
                     if(dot>=-1e-10)continue; // Ignore roundoff after projecting onto the tangent.
@@ -513,7 +515,7 @@ namespace Azimut {
                 var x=new Point(p.X+d*dx,p.Z);
                 if(Map.Blocked(x,.4))x=p;
                 var z=new Point(x.X,x.Z+d*dz);
-                var next=Map.AvoidStems(p,Map.Blocked(z,.4)?x:z);
+                var next=Map.AvoidStems(p,Map.Blocked(z,.4)?x:z,Lift);
                 Position=Map.Blocked(next,.4)?p:next;
                 Distance+=Position.Distance(p);
                 if(Position.Distance(Track[Track.Count-1])>=2||Time-TrackTimes[TrackTimes.Count-1]>=1){Track.Add(Position);TrackTimes.Add(Time);}

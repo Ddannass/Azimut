@@ -520,6 +520,7 @@ namespace Azimut {
                 }
                 Flush();
             }
+            if(course.Forest&&!course.Imported)Deadwood();
             var white=FlagHalf(true);
             var orange=FlagHalf(false);
             var pole=Primitive(PrimitiveType.Cylinder);
