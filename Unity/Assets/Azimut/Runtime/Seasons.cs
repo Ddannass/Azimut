@@ -13,10 +13,13 @@ namespace Azimut {
                 sources[4]=floorMaterial.mainTexture;
             }
             activeSeason=mode;
+            if(course.Forest)floorMaterial.SetFloat("_Season",mode);
+            foliage[0].color=mode==2?RGB(172,182,193):RGB(115,152,138);
             if(mode!=0&&!seasonPass)seasonPass=Keep(new Material(Resources.Load<Shader>("Season")));
             for(int i=0;i<5;i++){
                 var mat=i==4?floorMaterial:foliage[i];
                 var src=sources[i];
+                if(i==1&&mode==2){mat.mainTexture=Resources.Load<Texture2D>("BroadWinter");continue;}
                 if(mode==0){mat.mainTexture=src;continue;}
                 if(!variants[i]){
                     var rt=Keep(new RenderTexture(src.width,src.height,0,RenderTextureFormat.ARGB32));

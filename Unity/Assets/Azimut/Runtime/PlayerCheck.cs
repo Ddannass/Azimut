@@ -9,6 +9,7 @@ namespace Azimut {
         int errors;
         public static void Begin(Game host){
             if(Application.isEditor||Array.IndexOf(Environment.GetCommandLineArgs(),"-azimutCheck")<0)return;
+            Application.runInBackground=true;
             host.gameObject.AddComponent<PlayerCheck>().game=host;
         }
         void OnEnable(){Application.logMessageReceived+=Log;}
@@ -36,9 +37,9 @@ namespace Azimut {
                 Debug.Log("Display errors "+errors);Application.Quit(errors==0?0:1);yield break;
             }
 
-            for(int i=0;i<33;i++){
-                string name=i==32?"Canopy":i==31?"Fern":i==30?"Boulder":i==29?"Stride":i==28?"Track":i==0?"Forest":i==1?"Sprint":i==2?"Flag":i==3?"Run":i==4?"Menu":i==5?"Clear":i==6?"Cloud":i==7?"Fog":i==8?"Rain":i==9?"Gate":i==10?"Result":i==11?"Ring":i==12?"Zigzag":i==13?"Parks":i==14?"Catalog":i==15?"Planner":new[]{"Autumn","Snow","Night","Spring","Options","Outfit","Mass","Replay","Import","Protocol","Network","Pad"}[i-16];
-                if(i==32)game.CheckCanopy();else if(i==31)game.CheckFern();else if(i==30)game.CheckBoulder();else if(i==29)game.CheckStride();else if(i==28)game.CheckTrack();else if(i==27)game.CheckPad();else if(i==26)game.CheckPairPanel();else if(i==25)game.CheckProtocol();else if(i==24)game.CheckImport();else if(i==23)game.CheckReplay();else if(i==22)game.CheckField();else if(i==21)game.CheckKit();else if(i>=16)game.CheckSeason(i-16);else if(i==15)game.CheckPlan();else if(i==14)game.CheckCatalog();else if(i>10)game.CheckLayout(i==11?1:i==12?3:0);else if(i==9)game.CheckGate();else if(i==10)game.CheckResult();else if(i>=5)game.CheckSky(i-5);else if(i==4)game.CheckMenu();else if(i==3)game.CheckRun();else if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
+            for(int i=0;i<36;i++){
+                string name=i==35?"BareTree":i==34?"AutumnTree":i==33?"Broadleaf":i==32?"Canopy":i==31?"Fern":i==30?"Boulder":i==29?"Stride":i==28?"Track":i==0?"Forest":i==1?"Sprint":i==2?"Flag":i==3?"Run":i==4?"Menu":i==5?"Clear":i==6?"Cloud":i==7?"Fog":i==8?"Rain":i==9?"Gate":i==10?"Result":i==11?"Ring":i==12?"Zigzag":i==13?"Parks":i==14?"Catalog":i==15?"Planner":new[]{"Autumn","Snow","Night","Spring","Options","Outfit","Mass","Replay","Import","Protocol","Network","Pad"}[i-16];
+                if(i>=33)game.CheckBroadleaf(i-33);else if(i==32)game.CheckCanopy();else if(i==31)game.CheckFern();else if(i==30)game.CheckBoulder();else if(i==29)game.CheckStride();else if(i==28)game.CheckTrack();else if(i==27)game.CheckPad();else if(i==26)game.CheckPairPanel();else if(i==25)game.CheckProtocol();else if(i==24)game.CheckImport();else if(i==23)game.CheckReplay();else if(i==22)game.CheckField();else if(i==21)game.CheckKit();else if(i>=16)game.CheckSeason(i-16);else if(i==15)game.CheckPlan();else if(i==14)game.CheckCatalog();else if(i>10)game.CheckLayout(i==11?1:i==12?3:0);else if(i==9)game.CheckGate();else if(i==10)game.CheckResult();else if(i>=5)game.CheckSky(i-5);else if(i==4)game.CheckMenu();else if(i==3)game.CheckRun();else if(i==2)game.CheckFlag();else game.CheckCamera(i==0);
                 for(int f=0;f<10;f++)yield return null;
                 float start=Time.realtimeSinceStartup;
                 int frames=i==3?180:60;

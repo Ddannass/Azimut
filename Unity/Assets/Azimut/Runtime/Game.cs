@@ -54,6 +54,17 @@ namespace Azimut {
         int runner;
         readonly string[] names={"Алина","Марк","Вера","Илья"};
         bool gatePreview;
+        internal void CheckBroadleaf(int mode){
+            season=mode;
+            var tree=land.ExampleTree;
+            var target=tree.TransformPoint(new Vector3(0,2,.4f));
+            var towardStart=land.World(race.Position)-tree.position;
+            var pos=tree.position+towardStart.normalized*tree.localScale.y*3.9f;
+            var ground=land.World(new Point(pos.x,pos.z));
+            land.Meadow(ground,seconds);
+            eye.transform.position=ground+Vector3.up*1.68f;
+            eye.transform.LookAt(target);
+        }
         internal void CheckCanopy(){
             eye.transform.position=land.World(race.Position)+Vector3.up*1.65f;
             eye.transform.rotation=Quaternion.Euler(-19,(float)race.Heading+29,0);

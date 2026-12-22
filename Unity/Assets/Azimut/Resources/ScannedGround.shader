@@ -3,6 +3,7 @@ Shader "Azimut/ScannedGround" {
   [MainTexture] _BaseMap("Terrain",2D)="white"{}
   [MainColor] _BaseColor("Tint",Color)=(1,1,1,1)
   _Smoothness("Rain",Float)=0
+  _Season("Season",Float)=0
   _Size("Width",Float)=1200
   _Stone("Stone",Float)=0
   _Duff("Forest",2D)="white"{}
@@ -54,7 +55,7 @@ Shader "Azimut/ScannedGround" {
      half3 tint=lerp(terrain.rgb,.5,.38);
      half3 surface=detail*tint*lerp(1.48,2.0,path);
      if(_Season!=1)surface*=lerp(half3(.81,1,.91),half3(1,1,1),path);
-     if(_Season==2)surface=terrain.rgb*(.82+.37*detail);
+     if(_Season==2)surface=terrain.rgb*(.72+.24*detail)*lerp(1,.76,path);
      s.albedo=lerp(terrain.rgb,surface,.84)*_BaseColor.rgb;
      s.normalTS=normalize(normal);
  }

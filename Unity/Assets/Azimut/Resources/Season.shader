@@ -22,10 +22,10 @@ Shader "Azimut/Season" {
      }else if(_Season==2){
          float snow=smoothstep(.03,.44,l);
          if(_Kind==4){
-             float exposed=saturate((src.r-src.g)*10);
-             c=lerp(float3(.45,.55,.69),float3(.97,.98,1),snow)*lerp(1,.48,exposed);
+             float exposed=smoothstep(.72,.94,src.a);
+             c=lerp(float3(.45,.55,.69),float3(.97,.98,1),snow)*lerp(1,.83,exposed);
          }else{
-             c=lerp(c*float3(.56,.65,.77),float3(.77,.85,.96),leaf*saturate(snow*1.6+.12));
+             c=lerp(c*float3(.56,.65,.77),float3(.77,.85,.96),leaf*saturate(snow*.96+.06));
          }
      }else if(_Season==3){
          c=lerp(c,c*float3(1.14,1.31,.91)+float3(.018,.021,.004),_Kind==4?.64:leaf);

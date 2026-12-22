@@ -283,11 +283,55 @@ namespace Azimut {
             mesh.SetVertices(verts);mesh.SetNormals(normals);mesh.SetUVs(0,uv);
             mesh.SetTriangles(triangles,0);return mesh;
         }
+        // Atlas rows 0..2 are depth slices on Z, X and Y. Row 3 holds the distant views.
+        Mesh BroadCrown(bool near){
+            var v=new List<Vector3>();var uv=new List<Vector2>();
+            var normals=new List<Vector3>();var tris=new List<int>();
+            for(int axis=near?0:3;axis<(near?3:4);axis++)for(int col=0;col<4;col++){
+                int start=v.Count;
+                for(int corner=0;corner<4;corner++){
+                    float u=corner==0||corner==3?0:1,t=corner<2?0:1;
+                    float a=(u-.5f)*512,b=(t-.5f)*512,d=col-1.5f;
+                    Vector3 p;
+                    if(axis==0)p=new Vector3(a/150,b/150,d*1.14f);
+                    else if(axis==1)p=new Vector3(d*.8f,b/150,a/108);
+                    else if(axis==2)p=new Vector3(a/150,d*.8f,b/108);
+                    else p=Quaternion.Euler(0,-45*col,0)*new Vector3(a/78,(t*512-8)/109,0);
+                    if(near)p+=new Vector3(-.15f,3,.75f);
+                    v.Add(p);uv.Add(new Vector2((col+u)*.25f,(3-axis+t)*.25f));
+                    normals.Add((Vector3.up*3+new Vector3(p.x,0,p.z-.75f)).normalized);
+                }
+                tris.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
+            }
+            var m=Keep(new Mesh());m.SetVertices(v);m.SetNormals(normals);m.SetUVs(0,uv);m.SetTriangles(tris,0);
+            return m;
+        }
+        Renderer TreePart(Transform parent,Mesh mesh,Material mat,string label){
+            var part=new GameObject(label);part.transform.SetParent(parent,false);
+            part.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=part.AddComponent<MeshRenderer>();renderer.sharedMaterial=mat;
+            return renderer;
+        }
+        GameObject BroadTemplate(Material leaves){
+            var tree=new GameObject("Broadleaf");tree.transform.SetParent(root,false);
+            var bark=Keep(new Material(lit));bark.mainTexture=Resources.Load<Texture2D>("BroadTrunk");
+            var twig=Keep(new Material(lit));twig.mainTexture=Resources.Load<Texture2D>("BroadBranch");
+            bark.SetFloat("_Smoothness",.07f);twig.SetFloat("_Smoothness",.07f);
+            var trunk=TreePart(tree.transform,Resources.Load<GameObject>("BroadTrunk").GetComponentInChildren<MeshFilter>().sharedMesh,bark,"Trunk");
+            var branch=TreePart(tree.transform,Resources.Load<GameObject>("BroadBranch").GetComponentInChildren<MeshFilter>().sharedMesh,twig,"Boughs");
+            var foliage=TreePart(tree.transform,BroadCrown(true),leaves,"Leaves");
+            var distant=TreePart(tree.transform,BroadCrown(false),leaves,"Distant");
+            var lod=tree.AddComponent<LODGroup>();
+            lod.SetLODs(new[]{new LOD(.46f,new[]{trunk,branch,foliage}),new LOD(.008f,new[]{distant})});
+            lod.localReferencePoint=Vector3.up*2.2f;lod.size=4.6f;
+            tree.SetActive(false);return tree;
+        }
+        public Transform ExampleTree {get;private set;}
         void Populate(){
             var timber=Timber();var firStem=Timber(true);
             var firBark=Paint(RGB(218,215,203));firBark.mainTexture=Resources.Load<Texture2D>("FirBark");
-            var bark=Paint(RGB(159,119,84));var pale=Paint(RGB(217,215,200));
-            bark.mainTexture=BarkGrain(false);pale.mainTexture=BarkGrain(true);
+            var pale=Paint(RGB(217,215,200));
+            pale.mainTexture=BarkGrain(true);
             Mesh boulder=null,nearRock=null;Material rock=null;
             if(course.Forest&&!course.Imported){
                 var scan=Resources.Load<GameObject>("BoulderScan");
@@ -301,12 +345,14 @@ namespace Azimut {
             for(int i=0;i<4;i++){
                 var source=Resources.Load<Material>("Cutout");var mat=Keep(source?new Material(source):new Material(lit));leaves[i]=mat;
                 if(i==0)mat.color=RGB(115,152,138);
-                mat.mainTexture=i==0?Resources.Load<Texture2D>("FirViews"):i==3?Shrub():Resources.Load<Texture2D>("Flora"+i);
+                if(i==1)mat.color=RGB(180,181,163);
+                mat.mainTexture=i==0?Resources.Load<Texture2D>("FirViews"):i==1?Resources.Load<Texture2D>("BroadViews"):i==3?Shrub():Resources.Load<Texture2D>("Flora"+i);
                 mat.SetFloat("_Cull",0);mat.SetFloat("_AlphaClip",1);
                 mat.SetFloat("_Cutoff",.42f);mat.SetFloat("_Smoothness",0);
                 mat.SetOverrideTag("RenderType","TransparentCutout");
                 mat.EnableKeyword("_ALPHATEST_ON");mat.renderQueue=2450;
             }
+            var broad=BroadTemplate(leaves[1]);
             var walls=new[]{RGB(193,133,102),RGB(209,199,179),RGB(157,171,168),RGB(226,192,137)};
             foreach(var b in course.Obstacles){
                 var pos=World(new Point(b.X,b.Z));
@@ -371,10 +417,19 @@ namespace Azimut {
                     if(course.Park(p))kind=1+kind%2;
                     float h=random.Next(75,181)*.1f;var pos=World(p);
                     float yaw=random.Next(90);
-                    Stamp(kind==0?firStem:timber,kind==0?firBark:kind==2?pale:bark,pos,Vector3.one*h,yaw*4);
+
                     RootShadow(p,1.3f+h*.14f);
                     float width=h*(kind==0?.43f:.68f)+h*.19f*Mathf.Repeat(yaw*.618f,1);
-                    Stamp(kind==0?firs[(int)(p.X*37+p.Z*71)%4]:crown,leaves[kind],pos-Vector3.up*.22f,new Vector3(width,h,width),kind==0?yaw*4:yaw);
+                    if(kind==1){
+                        var tree=Object.Instantiate(broad,root,false);
+                        tree.transform.SetPositionAndRotation(pos-Vector3.up*.11f,Quaternion.Euler(0,yaw*4,0));
+                        tree.transform.localScale=new Vector3(width*.195f,h*.19f,width*.195f);
+                        tree.SetActive(true);
+                        if(!ExampleTree||Vector3.SqrMagnitude(pos-World(course.Controls[0]))<Vector3.SqrMagnitude(ExampleTree.position-World(course.Controls[0])))ExampleTree=tree.transform;
+                    }else{
+                        Stamp(kind==0?firStem:timber,kind==0?firBark:pale,pos,Vector3.one*h,yaw*4);
+                        Stamp(kind==0?firs[(int)(p.X*37+p.Z*71)%4]:crown,leaves[kind],pos-Vector3.up*.22f,new Vector3(width,h,width),kind==0?yaw*4:yaw);
+                    }
                     if(course.Forest){
                         for(int g=0;g<(zone==3?6:3);g++){
                             var q=new Point(p.X+random.Next(-5,6),p.Z+random.Next(-5,6));
