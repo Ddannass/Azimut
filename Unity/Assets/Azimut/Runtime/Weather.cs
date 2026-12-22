@@ -36,6 +36,18 @@ namespace Azimut {
 
             var ambient=Color.Lerp(new Color(.52f,.58f,.67f),new Color(.53f,.57f,.62f),state.x);
             EnvironmentLight(state.x,ref haze,ref ambient);
+            if(race.Map.Forest&&lightMode!=2){
+                float clear=1-state.x;
+                daylight.shadowStrength+=.12f*clear;
+                RenderSettings.fogStartDistance=Mathf.Lerp(12,1,state.y);
+                RenderSettings.fogEndDistance=Mathf.Lerp(eye.farClipPlane*.83f,53,state.y);
+                if(lightMode==0){
+                    daylight.transform.rotation=Quaternion.Euler(34+14*state.x,-48,0);
+                    daylight.color=Color.Lerp(new Color(1,.903f,.77f),Color.white,state.x);
+                    ambient=Color.Lerp(new Color(.43f,.52f,.63f),ambient,state.x);
+                    haze=Color.Lerp(new Color(.67f,.77f,.82f),haze,state.x);
+                }
+            }
             RenderSettings.ambientSkyColor=ambient;
             RenderSettings.ambientEquatorColor=ambient*new Color(.92f,.89f,.83f);
             RenderSettings.ambientGroundColor=ambient*new Color(.68f,.57f,.45f);

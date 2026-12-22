@@ -23,6 +23,8 @@ Shader "Azimut/Fern" {
      o.w=w;o.pos=TransformWorldToHClip(w);o.uv=uv;
      o.n=TransformObjectToWorldNormal(n);return o;
  }
+ sampler2D _CanopyMap;
+ float _WoodScale;
  half4 frag(V i):SV_Target{
      clip(tex2D(_Mask,i.uv).r-lerp(.39,.14,_Grass));
      half3 c=tex2D(_MainTex,i.uv).rgb;
@@ -31,7 +33,8 @@ Shader "Azimut/Fern" {
      if(_Season==2)c=lerp(c,half3(.66,.75,.88),.75);
      Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
      half3 shade=SampleSH(half3(0,1,0))+sun.color*(.28+.57*abs(dot(normalize(i.n),sun.direction)))*sun.shadowAttenuation;
-     return half4(c*shade*.78,1);
+     half cover=tex2D(_CanopyMap,i.w.xz*_WoodScale).r;
+     return half4(c*shade*.78*(1-cover*half3(.48,.4,.25)),1);
  }
  ENDHLSL
  }

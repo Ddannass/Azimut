@@ -22,6 +22,7 @@ namespace Azimut {
                 for(int i=0;i<variants.Length;i++)tuftTypes[i]=Resources.Load<GameObject>("Tuft"+variants[i]).GetComponentInChildren<MeshFilter>().sharedMesh;
                 fernMaterial=Keep(new Material(Resources.Load<Shader>("Fern")));
                 grassMaterial=Keep(new Material(fernMaterial));
+                BindCanopy(blades);BindCanopy(fernMaterial);BindCanopy(grassMaterial);
                 grassMaterial.SetFloat("_Grass",1);
                 grassMaterial.mainTexture=Resources.Load<Texture2D>("GrassColor");
                 grassMaterial.SetTexture("_Mask",Resources.Load<Texture2D>("GrassMask"));

@@ -12,7 +12,8 @@ Shader "Azimut/Meadow" {
  #pragma multi_compile_fragment _ _SHADOWS_SOFT
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
- float _Wind,_Season;
+ sampler2D _CanopyMap;
+ float _Wind,_Season,_WoodScale;
  struct V {float4 pos:SV_POSITION; half3 tint:COLOR; float3 world:TEXCOORD0;};
  V vert(float4 p:POSITION,half4 color:COLOR){
      V o;
@@ -30,7 +31,8 @@ Shader "Azimut/Meadow" {
  half4 frag(V i):SV_Target{
      Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
      half3 shade=SampleSH(half3(0,1,0))+sun.color*(.68*sun.shadowAttenuation+.06);
-     return half4(i.tint*shade,1);
+     half cover=tex2D(_CanopyMap,i.world.xz*_WoodScale).r;
+     return half4(i.tint*shade*(1-cover*half3(.48,.4,.25)),1);
  }
  ENDHLSL
  }

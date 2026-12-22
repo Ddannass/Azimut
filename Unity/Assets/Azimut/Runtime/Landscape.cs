@@ -20,7 +20,16 @@ namespace Azimut {
             ball=Primitive(PrimitiveType.Sphere);
             Ground();
             course.ClearStems();
+            if(course.Forest)canopyDensity=new byte[pixels*pixels];
             Populate();
+            if(canopyDensity!=null){
+                canopyMap=Keep(new Texture2D(pixels,pixels,TextureFormat.R8,false,true));
+                canopyMap.wrapMode=TextureWrapMode.Clamp;
+                canopyMap.SetPixelData(canopyDensity,0);
+                canopyMap.Apply(false,true);
+                canopyDensity=null;
+                BindCanopy(floorMaterial);
+            }
             soilTexture.SetPixels32(soil);
             soilTexture.Apply();
             soil=null;
@@ -80,6 +89,24 @@ namespace Azimut {
         Texture2D soilTexture;
         Color32[] soil;
         // Bake diffuse occlusion into the ground only, independent of sun direction.
+        byte[] canopyDensity;
+        Texture2D canopyMap;
+        void BindCanopy(Material mat){
+            mat.SetTexture("_CanopyMap",canopyMap);
+            mat.SetFloat("_WoodScale",1f/course.Size);
+        }
+        void CrownShade(Point p,float radius){
+            if(canopyDensity==null)return;
+            float scale=(float)pixels/course.Size;
+            float x=(float)p.X*scale-.5f,z=(float)p.Z*scale-.5f,r=radius*scale;
+            for(int j=Mathf.Max(0,Mathf.FloorToInt(z-r));j<=z+r&&j<pixels;j++)
+            for(int i=Mathf.Max(0,Mathf.FloorToInt(x-r));i<=x+r&&i<pixels;i++){
+                float t=1-((i-x)*(i-x)+(j-z)*(j-z))/(r*r);
+                if(t<=0)continue;
+                int k=j*pixels+i;
+                canopyDensity[k]+=(byte)((255-canopyDensity[k])*.76f*t*t);
+            }
+        }
         void RootShadow(Point p,float radius){
             float scale=(float)pixels/course.Size;
             float x=(float)p.X*scale-.5f,z=(float)p.Z*scale-.5f,r=radius*scale;
@@ -465,6 +492,7 @@ namespace Azimut {
                     course.RegisterStem(p,kind==1?h*.022:h*.015);
                     RootShadow(p,1.3f+h*.14f);
                     float width=h*(kind==0?.43f:.68f)+h*.19f*Mathf.Repeat(yaw*.618f,1);
+                    CrownShade(p,width*.66f);
                     if(kind!=0){
                         var tree=Object.Instantiate(kind==1?broad:birch,root,false);
                         tree.transform.SetPositionAndRotation(pos-Vector3.up*.11f,Quaternion.Euler(0,yaw*4,0));

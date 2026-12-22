@@ -29,7 +29,8 @@ Shader "Azimut/ScannedGround" {
  #define _NORMALMAP 1
  #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
  sampler2D _Duff,_Dust,_Grass,_DuffN,_DustN,_GrassN;
- float _Size,_Stone,_Season;
+ sampler2D _CanopyMap;
+ float _Size,_Stone,_Season,_WoodScale;
  void ScanSurface(float2 uv,out SurfaceData s){
      s=(SurfaceData)0;
      s.alpha=1;s.occlusion=1;s.smoothness=.09+_Smoothness*.7;
@@ -68,6 +69,10 @@ Shader "Azimut/ScannedGround" {
      if(_Season!=1)surface*=lerp(half3(.81,1,.91),half3(1,1,1),path);
      if(_Season==2)surface=terrain.rgb*(.72+.24*detail)*lerp(1,.76,path);
      s.albedo=lerp(terrain.rgb,surface,.84)*_BaseColor.rgb;
+     half cover=tex2D(_CanopyMap,p*_WoodScale).r;
+     half shade=cover*(_Season==2?.38:.73)*(1-.66*path);
+     s.occlusion=1-shade*.54;
+     s.albedo*=1-shade*half3(.68,.56,.35);
      s.normalTS=normalize(normal);
  }
  #define InitializeStandardLitSurfaceData ScanSurface
