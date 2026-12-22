@@ -223,7 +223,7 @@ namespace Azimut {
             var normals=new Vector3[verts.Count];for(int i=0;i<verts.Count;i++)normals[i]=tree?(Vector3.up+verts[i]*1.3f).normalized:Vector3.up;
             m.normals=normals;return m;
         }
-        Mesh Timber(){
+        Mesh Timber(bool fir=false){
             var vertices=new List<Vector3>();
             var faces=new List<int>();
             var barkUV=new List<Vector2>();
@@ -243,59 +243,49 @@ namespace Azimut {
                     faces.AddRange(new[]{j,k,j+1,k,k+1,j+1});
                 }
             };
-            stem(Vector3.down*.03f,Vector3.up*.71f,.015f,.004f,7);
+            stem(Vector3.down*.03f,Vector3.up*(fir?.88f:.71f),.015f,.004f,7);
             for(int i=0;i<4;i++){
                 var d=Quaternion.Euler(0,137*i,0)*Vector3.right;
                 stem(Vector3.up*.021f,d*.052f-Vector3.up*.016f,.009f,.001f,4);
+                if(fir)continue;
                 var fork=Vector3.up*(.24f+.071f*i);
                 stem(fork,fork+d*.105f+Vector3.up*.126f,.007f,.001f,4);
             }
             var m=Keep(new Mesh());m.SetVertices(vertices);m.SetUVs(0,barkUV);m.SetTriangles(faces,0);m.RecalculateNormals();return m;
         }
-        // Fold needle clusters along a central rib, spiralling up the trunk.
+        // Four orthographic views baked from the CC0 Fir Tree 01 branch meshes.
+        // Each half bends down and twists around the trunk toward its tips.
         Mesh Conifer(int form){
             var mesh=Keep(new Mesh());
-            var points=new List<Vector3>();var uv=new List<Vector2>();
-            var normals=new List<Vector3>();var tris=new List<int>();
-            var rng=new System.Random(1477+form);
-            float bottom=new[]{.26f,.39f,.53f,.31f}[form];
-            int count=42-form*2;
-            for(int i=0;i<count;i++){
-                float t=(float)i/count;
-                float angle=i*2.39996f+(float)rng.NextDouble()*.39f;
-                var dir=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                var side=Vector3.Cross(Vector3.up,dir);
-                float y=Mathf.Lerp(bottom,.957f,t);
-                float radius=(.055f+.38f*Mathf.Pow(1-t,form==2?.48f:.83f))*(.77f+.32f*(float)rng.NextDouble());
-                float drop=radius*Mathf.Lerp(form==3?.58f:.41f,-.055f,t);
-                var root=Vector3.up*y;
-                int j=points.Count;
-                for(int row=0;row<2;row++){
-                    for(int col=-1;col<=1;col++){
-                        float sag=Mathf.Abs(col)*radius*.31f;
-                        points.Add(root+dir*(radius*row)+side*(radius*.66f*col)-Vector3.up*(sag+row*drop));
-                        uv.Add(new Vector2(.5f+.5f*col,row));
-                        normals.Add((dir*.56f+Vector3.up*(.45f+t)+side*col*.65f).normalized);
+            var verts=new List<Vector3>();var uv=new List<Vector2>();
+            var normals=new List<Vector3>();var triangles=new List<int>();
+            float lower=.16f+form*.083f;
+            for(int panel=0;panel<4;panel++){
+                int view=(panel+form)%4;
+                for(int row=0;row<=8;row++){
+                    float v=row/8f;
+                    var turn=Quaternion.Euler(0,90*panel+form*9+panel*6+Mathf.Sin(v*6+panel)*2,0);
+                    var across=turn*Vector3.right;var front=turn*Vector3.forward;
+                    for(int col=0;col<=4;col++){
+                        float x=(col-2)*.5f;
+                        float bend=Mathf.Abs(x)*(1-v*.7f);
+                        float y=Mathf.Lerp(lower,1-.032f*panel,v)-bend*(.054f+.019f*panel);
+                        float spread=.012f+.062f*Mathf.Sin(v*Mathf.PI);
+                        var radial=across*x*.52f+front*(spread-bend*.055f);
+                        int k=verts.Count;
+                        verts.Add(Vector3.up*y+radial);
+                        normals.Add((Vector3.up+radial*.29f).normalized);
+                        uv.Add(new Vector2((view%2+.004f+col*.248f)*.5f,(1-view/2+.004f+v*.992f)*.5f));
+                        if(row>0&&col>0)triangles.AddRange(new[]{k-6,k-1,k,k-6,k,k-5});
                     }
                 }
-                tris.AddRange(new[]{j,j+3,j+4,j,j+4,j+1,j+1,j+4,j+5,j+1,j+5,j+2});
             }
-            // Narrow upright core closes gaps viewed along the branch axes.
-            for(int k=0;k<2;k++){
-                var side=(k==0?Vector3.right:Vector3.forward)*.32f;
-                var low=Vector3.up*(bottom-.14f);
-                int j=points.Count;
-                points.Add(low-side);points.Add(Vector3.up-side);points.Add(Vector3.up+side);points.Add(low+side);
-                uv.AddRange(new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right});
-                for(int n=0;n<4;n++)normals.Add((Vector3.up+side*(n<2?-2:2)).normalized);
-                tris.AddRange(new[]{j,j+1,j+2,j,j+2,j+3});
-            }
-            mesh.SetVertices(points);mesh.SetNormals(normals);mesh.SetUVs(0,uv);mesh.SetTriangles(tris,0);
-            return mesh;
+            mesh.SetVertices(verts);mesh.SetNormals(normals);mesh.SetUVs(0,uv);
+            mesh.SetTriangles(triangles,0);return mesh;
         }
-
         void Populate(){
-            var timber=Timber();
+            var timber=Timber();var firStem=Timber(true);
+            var firBark=Paint(RGB(218,215,203));firBark.mainTexture=Resources.Load<Texture2D>("FirBark");
             var bark=Paint(RGB(159,119,84));var pale=Paint(RGB(217,215,200));
             bark.mainTexture=BarkGrain(false);pale.mainTexture=BarkGrain(true);
             Mesh boulder=null,nearRock=null;Material rock=null;
@@ -310,7 +300,8 @@ namespace Azimut {
             var leaves=foliage;
             for(int i=0;i<4;i++){
                 var source=Resources.Load<Material>("Cutout");var mat=Keep(source?new Material(source):new Material(lit));leaves[i]=mat;
-                mat.mainTexture=i==3?Shrub():Resources.Load<Texture2D>("Flora"+i);
+                if(i==0)mat.color=RGB(115,152,138);
+                mat.mainTexture=i==0?Resources.Load<Texture2D>("FirViews"):i==3?Shrub():Resources.Load<Texture2D>("Flora"+i);
                 mat.SetFloat("_Cull",0);mat.SetFloat("_AlphaClip",1);
                 mat.SetFloat("_Cutoff",.42f);mat.SetFloat("_Smoothness",0);
                 mat.SetOverrideTag("RenderType","TransparentCutout");
@@ -380,9 +371,9 @@ namespace Azimut {
                     if(course.Park(p))kind=1+kind%2;
                     float h=random.Next(75,181)*.1f;var pos=World(p);
                     float yaw=random.Next(90);
-                    Stamp(timber,kind==2?pale:bark,pos,Vector3.one*h,yaw*4);
+                    Stamp(kind==0?firStem:timber,kind==0?firBark:kind==2?pale:bark,pos,Vector3.one*h,yaw*4);
                     RootShadow(p,1.3f+h*.14f);
-                    float width=h*(kind==0?.51f:.68f)+h*.19f*Mathf.Repeat(yaw*.618f,1);
+                    float width=h*(kind==0?.43f:.68f)+h*.19f*Mathf.Repeat(yaw*.618f,1);
                     Stamp(kind==0?firs[(int)(p.X*37+p.Z*71)%4]:crown,leaves[kind],pos-Vector3.up*.22f,new Vector3(width,h,width),kind==0?yaw*4:yaw);
                     if(course.Forest){
                         for(int g=0;g<(zone==3?6:3);g++){

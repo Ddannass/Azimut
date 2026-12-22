@@ -54,6 +54,10 @@ namespace Azimut {
         int runner;
         readonly string[] names={"Алина","Марк","Вера","Илья"};
         bool gatePreview;
+        internal void CheckCanopy(){
+            eye.transform.position=land.World(race.Position)+Vector3.up*1.65f;
+            eye.transform.rotation=Quaternion.Euler(-19,(float)race.Heading+29,0);
+        }
         internal void CheckFern(){
             Load(new Course(true,8,173,true,1));
             var pos=land.FernLocation;
