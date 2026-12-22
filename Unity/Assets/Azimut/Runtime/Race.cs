@@ -59,7 +59,8 @@ namespace Azimut {
         string originalMap,planCode;
         public bool Custom {get{return planCode!=null;}}
         public string Code {get{return planCode??BaseCode;}}
-        public string BaseCode { get{return originalMap??(Rugged?"H":Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"")+(Style==0?"":"ABC"[Style-1].ToString());} }
+        public readonly bool Terraces;
+        public string BaseCode { get{return originalMap??(Terraces?"U":Rugged?"H":Forest?"F":"S")+Count.ToString("00")+"-"+Seed.ToString("0000")+(Separate?"D":"")+(Style==0?"":"ABC"[Style-1].ToString());} }
         public Course Plan(Point[] points){
             if(points==null||points.Length<3||points.Length>32)return null;
             string full=BaseCode+"~";
@@ -105,10 +106,10 @@ namespace Azimut {
             bool separate=code.Length==9&&code[8]=='D';
             if(separate)code=code.Substring(0,8);
             int count,seed;
-            if(code.Length!=8||(code[0]!='S'&&code[0]!='F'&&code[0]!='H')||code[3]!='-'||
+            if(code.Length!=8||"SFHU".IndexOf(code[0])<0||code[3]!='-'||
                !int.TryParse(code.Substring(1,2),out count)||!int.TryParse(code.Substring(4),out seed)||
                count<6||count>12||count%2!=0||seed<0||(seed==0&&count!=8))return null;
-            var map=new Course(code[0]!='S',count,seed,separate,style,code[0]=='H');
+            var map=new Course(code[0]=='F'||code[0]=='H',count,seed,separate,style,code[0]=='H'||code[0]=='U');
             return map.Code==original?map:null;
         }
         Point[] Generate(int count){
@@ -151,6 +152,7 @@ namespace Azimut {
             if(count<6||count>12||count%2!=0||seed<0||seed>9999||(seed==0&&count!=8))throw new ArgumentOutOfRangeException();
             Seed=seed;
             Forest=forest;
+            Terraces=!forest&&rugged;
             Size=forest?1200:500;
             if(forest&&rugged)BuildRelief();
             Roads=forest?new[]{160,390,600,805,1040}:new[]{50,150,250,350,450};
@@ -176,6 +178,8 @@ namespace Azimut {
                     if(OnRoad(p,7)||NearControl(p,12)||Blocked(p,7))continue;
                     Obstacles.Add(new Obstacle(p.X,p.Z,4,4,1+rng.NextDouble()*3));
                 }
+            } else if(Terraces){
+                TownBlocks(rng);
             } else {
                 for(int a=0;a<5;a++)for(int b=0;b<5;b++)
                     foreach(int x in new[]{24,76})foreach(int z in new[]{24,76}) {
@@ -185,6 +189,72 @@ namespace Azimut {
             }
             Separate=separate;
             if(separate)Controls[Count+1]=FinishSite();
+        }
+        public bool Stairs(Point p){
+            return Terraces&&Math.Abs(p.Z-100*Math.Round(p.Z/100))<=4&&p.Z>=96&&p.Z<=404&&
+                Math.Abs(p.X-50-200*Math.Round((p.X-50)/200))<4;
+        }
+        public readonly List<Point> Gates=new List<Point>();
+        void TownBlocks(Random rng){
+            // Introductory sprint begins just below the clock tower.
+            if(Seed==173&&Style==1&&Count==8){
+                Controls[0]=Controls[Count+1]=new Point(250,59);
+                Controls[1]=new Point(250,110);
+                Controls[2]=new Point(176,143);
+                Controls[3]=new Point(100,211);
+                Controls[4]=new Point(150,338);
+                Controls[5]=new Point(314,411);
+                Controls[6]=new Point(448,351);
+                Controls[7]=new Point(354,237);
+                Controls[8]=new Point(343,112);
+                Descriptions[1]="Верх лестницы";
+            }
+            for(int i=0;i<Controls.Length;i++){
+                var p=Controls[i];
+                int row=(int)Math.Round(p.Z/100);
+                if(row>=1&&row<=4&&Math.Abs(p.Z-row*100)<10)
+                    Controls[i]=new Point(p.X,row*100+(p.Z<row*100?-11:11));
+            }
+            for(int row=1;row<=4;row++){
+                int z=row*100;
+                for(int col=0;col<=5;col++){
+                    double l=col==0?0:col*100-46,r=col==5?500:col*100+46;
+                    if(col==1+(row+Seed)%4){
+                        double gap=col*100;
+                        Obstacles.Add(new Obstacle((l+gap-3)*.5,z,gap-3-l,8,4.1));
+                        Obstacles.Add(new Obstacle((gap+3+r)*.5,z,r-gap-3,8,4.1));
+                    }else Obstacles.Add(new Obstacle((l+r)*.5,z,r-l,8,4.1));
+                }
+                for(int col=0;col<5;col++){
+                    if((row+col+Seed)%2==0&&col!=2)continue;
+                    int x=50+col*100;
+                    var gate=new Point(x,z-17);
+                    if(NearControl(gate,20))continue;
+                    Gates.Add(gate);
+                    foreach(int side in new[]{-1,1})Obstacles.Add(new Obstacle(x+side*9.5,z-17,12,8,11));
+                }
+            }
+            for(int i=0;i<5;i++)for(int j=0;j<5;j++){
+                int district=(i+2*j+Seed)%3;
+                foreach(int side in new[]{-1,1})foreach(int end in new[]{-1,1}){
+                    double x=50+i*100+side*27,z=50+j*100+end*(end>0?14:22);
+                    if(Park(new Point(x,z)))continue;
+                    double width=district==0?28:rng.Next(17,29),depth=end>0?18:rng.Next(18,26);
+                    if(district==2&&end>0&&side==1)continue;
+                    var b=new Obstacle(x,z,width,depth,district==0?10:district==1?16:7);
+                    if(!Array.Exists(Controls,p=>b.Contains(p,7))){
+                        if(district==1&&end<0){
+                            double strip=(width-5)*.5;
+                            foreach(int half in new[]{-1,1})
+                                Obstacles.Add(new Obstacle(x+half*(strip+5)*.5,z,strip,depth,16));
+                        }else Obstacles.Add(b);
+                    }
+                    if(district==2&&end<0){
+                        var wing=new Obstacle(x+side*9,z+depth*.5+10,7,20,7);
+                        if(!Array.Exists(Controls,p=>wing.Contains(p,7)))Obstacles.Add(wing);
+                    }
+                }
+            }
         }
         bool Boundary(Point p){
             int zone=Cover(p);
@@ -424,6 +494,13 @@ namespace Azimut {
         }
         public int RoadKind(Point p){
             if(Imported)return Pixel(p)==5?1:0;
+            if(Terraces){
+                int row=(int)Math.Round(p.Z/100);
+                if(row>=1&&row<=4&&Math.Abs(p.Z-row*100)<14&&Math.Abs(p.X-100*(1+(row+Seed)%4))<3)return 1;
+            }
+            if(Terraces&&(Math.Abs(p.X-50-100*Math.Round((p.X-50)/100))<=4||
+                Math.Abs(p.Z-50-100*Math.Round((p.Z-50)/100))<=4))return 1;
+            if(Terraces)return Alley(p,6)?4:0;
             if(!Forest&&Alley(p,6))return 4;
             if(tracks==null)return OnRoad(p,Forest?2:6)?1:0;
             int v=Sample(p);return (v&31)<=5?v>>5:0;
@@ -476,7 +553,7 @@ namespace Azimut {
         }
         float[] relief;
         public bool Rugged {get{return relief!=null;}}
-        public int TerrainCells {get{return Rugged?Size/2:Forest?240:50;}}
+        public int TerrainCells {get{return Terraces?250:Rugged?Size/2:Forest?240:50;}}
         void BuildRelief(){
             int n=Size/2;
             relief=new float[(n+1)*(n+1)];
@@ -502,6 +579,10 @@ namespace Azimut {
             }
         }
         public double Elevation(Point p){
+            if(Terraces){
+                int row=Math.Max(1,Math.Min(4,(int)Math.Round(p.Z/100)));
+                return 3.2*(row-1+Math.Max(0,Math.Min(1,(p.Z-row*100+4)/8)));
+            }
             if(!Rugged)return BaseHeight(p);
             int n=TerrainCells;
             double x=Math.Min(n,Math.Max(0,p.X*.5)),z=Math.Min(n,Math.Max(0,p.Z*.5));

@@ -183,7 +183,7 @@ namespace Azimut {
         }
         bool catalog,catalogForest;
         readonly string[] titles={"Первая просека","Луговое кольцо","Двойной след","Лесной зигзаг","Две долины","Северная чаща",
-            "Утренний квартал","Дворы","Сквозной проход","Парковые аллеи","Бульварное кольцо","Городские петли"};
+            "Утренний квартал","Часовая башня","Сквозной проход","Парковые аллеи","Бульварное кольцо","Городские петли"};
         internal void CheckCatalog(){catalog=true;catalogForest=true;running=false;}
         void Catalog(){
             GUILayout.Label("Готовые дистанции   /   12",text);
@@ -194,7 +194,7 @@ namespace Azimut {
             GUILayout.Label(catalogForest?"Лес   ·   6 маршрутов":"Город   ·   6 маршрутов",text);
             int start=catalogForest?0:6;
             for(int i=start;i<start+6;i++){
-                string code=Course.Presets[i];
+                string code=Course.Presets[i];if(!catalogForest)code=i==7?"U08-0173DA":"U"+code.Substring(1);
                 string count=int.Parse(code.Substring(1,2))+" КП";
                 string end=code.Contains("D")?"отдельный финиш":"финиш на старте";
                 if(GUILayout.Button(titles[i]+"\n"+count+"   ·   "+end,button,GUILayout.Height(52))){
@@ -209,7 +209,7 @@ namespace Azimut {
         }
         internal double Travel {get{return race.Distance;}}
         string entry="",warning="";
-        void Load(bool forest){Load(new Course(forest,8,0,race!=null&&race.Map.Separate,race==null?1:race.Map.Style));}
+        void Load(bool forest){Load(new Course(forest,8,0,race!=null&&race.Map.Separate,race==null?1:race.Map.Style,!forest));}
         void Load(Course map){
             Disconnect();previous=null;splitPage=0;
             ClearField();
@@ -544,16 +544,16 @@ namespace Azimut {
                             if(GUILayout.Button(map.Imported?"К встроенной карте":"Вернуться к исходной карте",button))Load(map.Imported?new Course(map.Forest):Course.Decode(map.BaseCode));
                         }else{
                         GUILayout.BeginHorizontal();
-                        if(map.Forest&&GUILayout.Button(map.Rugged?"Рельеф · сложный":"Рельеф · плавный",button))
-                            Load(new Course(true,map.Count,map.Seed,map.Separate,map.Style,!map.Rugged));
+                        if(GUILayout.Button(map.Forest?(map.Rugged?"Рельеф · сложный":"Рельеф · плавный"):(map.Terraces?"Город · террасы":"Город · равнина"),button))
+                            Load(new Course(map.Forest,map.Count,map.Seed,map.Separate,map.Style,!(map.Rugged||map.Terraces)));
                         if(GUILayout.Button("Схема · "+map.Layout+"   ›",button))
-                            Load(new Course(map.Forest,map.Count,map.Seed,map.Separate,(map.Style+1)%4,map.Rugged));GUILayout.EndHorizontal();
+                            Load(new Course(map.Forest,map.Count,map.Seed,map.Separate,(map.Style+1)%4,map.Rugged||map.Terraces));GUILayout.EndHorizontal();
                         GUILayout.BeginHorizontal();
-                        if(GUILayout.Button(map.Count+" КП   ›",button))Load(new Course(map.Forest,map.Count==12?6:map.Count+2,Math.Max(1,map.Seed),map.Separate,map.Style,map.Rugged));
-                        if(GUILayout.Button("Новая дистанция",button))Load(new Course(map.Forest,map.Count,1+(map.Seed+UnityEngine.Random.Range(0,9998))%9999,map.Separate,map.Style,map.Rugged));
+                        if(GUILayout.Button(map.Count+" КП   ›",button))Load(new Course(map.Forest,map.Count==12?6:map.Count+2,Math.Max(1,map.Seed),map.Separate,map.Style,map.Rugged||map.Terraces));
+                        if(GUILayout.Button("Новая дистанция",button))Load(new Course(map.Forest,map.Count,1+(map.Seed+UnityEngine.Random.Range(0,9998))%9999,map.Separate,map.Style,map.Rugged||map.Terraces));
                         GUILayout.EndHorizontal();
                         if(GUILayout.Button(map.Separate?"Старт и финиш в разных местах   ›":"Старт и финиш в одном месте   ›",button))
-                            Load(new Course(map.Forest,map.Count,map.Seed,!map.Separate,map.Style,map.Rugged));
+                            Load(new Course(map.Forest,map.Count,map.Seed,!map.Separate,map.Style,map.Rugged||map.Terraces));
                         GUILayout.BeginHorizontal();
                         entry=GUILayout.TextField(entry,10,GUILayout.Width(125),GUILayout.Height(26));
                         if(GUILayout.Button("Открыть по коду",button)){

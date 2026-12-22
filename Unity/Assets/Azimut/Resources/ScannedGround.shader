@@ -6,6 +6,7 @@ Shader "Azimut/ScannedGround" {
   _Season("Season",Float)=0
   _Size("Width",Float)=1200
   _Stone("Stone",Float)=0
+  _Town("Town",Float)=0
   _Duff("Forest",2D)="white"{}
   _Dust("Track",2D)="white"{}
   _Grass("Clearing",2D)="white"{}
@@ -30,7 +31,7 @@ Shader "Azimut/ScannedGround" {
  #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
  sampler2D _Duff,_Dust,_Grass,_DuffN,_DustN,_GrassN;
  sampler2D _CanopyMap;
- float _Size,_Stone,_Season,_WoodScale;
+ float _Size,_Stone,_Season,_WoodScale,_Town;
  void ScanSurface(float2 uv,out SurfaceData s){
      s=(SurfaceData)0;
      s.alpha=1;s.occlusion=1;s.smoothness=.09+_Smoothness*.7;
@@ -41,6 +42,14 @@ Shader "Azimut/ScannedGround" {
      }
      half4 terrain=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv);
      float2 p=uv*_Size;
+     if(_Town>.5){
+         half3 paving=tex2D(_Dust,p/4).rgb;
+         half3 grass=tex2D(_Grass,p/4.2).rgb;
+         half3 wear=tex2D(_Duff,p/9).rgb;
+         s.albedo=lerp(grass*half3(.66,.83,.54),paving*(.85+.22*wear),terrain.a)*terrain.rgb*1.35*_BaseColor.rgb;
+         s.normalTS=normalize(lerp(tex2D(_GrassN,p/4.2).xyz*2-1,half3(0,0,1),terrain.a));
+         return;
+     }
      float2 a=p/3.6,b=mul(float2x2(.8,.6,-.6,.8),p)/3.1,c=p/4.2;
      half3 floorTex=tex2D(_Duff,a).rgb;
      half3 road=tex2D(_Dust,b).rgb;

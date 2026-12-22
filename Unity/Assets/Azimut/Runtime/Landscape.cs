@@ -155,6 +155,11 @@ namespace Azimut {
                 if(path&&road!=3)ink=course.Forest?RGB(67,56,41):RGB(243,212,190);
                 if(course.Park(p)&&!path)ink=RGB(202,226,162);
                 if(road==4)ink=RGB(162,122,82);
+                if(course.Terraces){
+                    if(path)ink=RGB(233,202,166);
+                    if(contour)ink=RGB(180,105,47);
+                    if(course.Stairs(p))ink=j%3==0?RGB(57,49,42):RGB(243,215,181);
+                }
                 bool rubble=course.Scree(p);
                 if(rubble&&!contour){
                     int dx=i%6-((j/6*17+i/6*11)&3),dy=j%6-((i/6*13+j/6*7)&3);
@@ -190,14 +195,22 @@ namespace Azimut {
                     c*=path?.89f+.22f*grit:.80f+.40f*grit;
                 }
                 c*=.59f+.52f*patches+.27f*(float)random.NextDouble();
+                if(course.Terraces)c=(course.Park(p)&&!path?(Color)RGB(107,128,73):
+                    path?(Color)RGB(174,158,138):RGB(208,194,168))*(.9f+.16f*patches);
                 if(rubble)c=Color.Lerp(c,RGB(115,106,94),.76f);
                 c.a=course.Forest?(path?1:rubble?.5f:cover==0?0:.5f):1;
+                if(course.Terraces)c.a=course.Park(p)&&!path?0:1;
                 soil[k]=c;
+            }
+            foreach(var gate in course.Gates){
+                int x=(int)(gate.X*pixels/course.Size),z=(int)(gate.Z*pixels/course.Size);
+                for(int u=-7;u<=7;u++)for(int v=-8;v<=8;v++)
+                    map[(z+v)*pixels+x+u]=Mathf.Abs(v)==8&&(u+8)%4<2?RGB(38,35,34):RGB(194,182,168);
             }
             foreach(var b in course.Obstacles){
                 if(course.Imported)break;
                 int cx=(int)(b.X*pixels/course.Size),cy=(int)(b.Z*pixels/course.Size);
-                int w=Mathf.Max(3,(int)(b.W*.5*pixels/course.Size)),d=Mathf.Max(3,(int)(b.D*.5*pixels/course.Size));
+                int w=Mathf.Min(cx,pixels-1-cx,Mathf.Max(3,(int)(b.W*.5*pixels/course.Size))),d=Mathf.Max(3,(int)(b.D*.5*pixels/course.Size));
                 for(int y=-d;y<=d;y++)for(int x=-w;x<=w;x++){
                     if(course.Forest&&x*x+y*y>w*w)continue;
                     map[(cy+y)*pixels+cx+x]=course.Forest||Mathf.Abs(x)==w||Mathf.Abs(y)==d?RGB(35,38,38):RGB(157,157,157);
@@ -210,6 +223,13 @@ namespace Azimut {
             if(course.Forest){
                 floorMaterial=ScanMaterial(false);
                 floorMaterial.mainTexture=ground;
+                AddMesh(terrain,floorMaterial);return;
+            }
+            if(course.Terraces){
+                floorMaterial=ScanMaterial(false);
+                floorMaterial.mainTexture=ground;
+                floorMaterial.SetFloat("_Town",1);
+                floorMaterial.SetTexture("_Dust",Masonry(false));
                 AddMesh(terrain,floorMaterial);return;
             }
             var floor=Keep(new Material(lit));floor.mainTexture=ground;floor.SetFloat("_Smoothness",0);floor.SetTexture("_DetailAlbedoMap",Resources.Load<Texture2D>("Earth"));
@@ -462,6 +482,7 @@ namespace Azimut {
             var evergreens=new GameObject[4];
             for(int f=0;f<4;f++)evergreens[f]=FirTemplate(layers,firs[f],firBark);
             var walls=new[]{RGB(193,133,102),RGB(209,199,179),RGB(157,171,168),RGB(226,192,137)};
+            if(course.Terraces)OldTown();
             foreach(var b in course.Obstacles){
                 var pos=World(new Point(b.X,b.Z));
                 float h=(float)b.H,w=(float)b.W,d=(float)b.D;
@@ -487,7 +508,9 @@ namespace Azimut {
                     group.SetLODs(levels);group.RecalculateBounds();
                     continue;
                 }
-                Stamp(cube,walls[(int)(b.X+b.Z+b.H)%4],pos+Vector3.up*h/2,new Vector3(w,h,d));
+                if(course.Terraces&&b.H<5)continue;
+                if(course.Terraces)Facade(pos,w,h,d);
+                else Stamp(cube,walls[(int)(b.X+b.Z+b.H)%4],pos+Vector3.up*h/2,new Vector3(w,h,d));
                 Stamp(cube,RGB(65,72,77),pos+Vector3.up*h,new Vector3(w+.6f,.55f,d+.6f));
                 Stamp(cube,RGB(93,92,87),pos+Vector3.up*.3f,new Vector3(w+.24f,.6f,d+.24f));
                 for(float floor=3.45f;floor<h-.3f;floor+=3)
@@ -499,7 +522,7 @@ namespace Azimut {
                         for(int bay=0;bay<bays;bay++)
                             for(float y=2;y<h-1;y+=3){
                                 float u=(bay+.5f)*span/bays-span/2;
-                                bool door=y==2&&bay==bays/2;
+                                bool door=y==2&&bay==bays/2&&(!course.Terraces||axis==0);
                                 var normal=axis==0?Vector3.forward:Vector3.right;
                                 var face=pos+normal*side*depth*.5f+(axis==0?Vector3.right:Vector3.forward)*u+Vector3.up*(door?1.38f:y);
                                 var frame=axis==0?new Vector3(2.28f,1.86f,.24f):new Vector3(.24f,1.86f,2.28f);
@@ -517,6 +540,7 @@ namespace Azimut {
             for(int i=0;i<sectors;i++)for(int j=0;j<sectors;j++){
                 for(int k=0;k<(course.Forest?(course.Style==0?135:215):45);k++){
                     var p=new Point((i+random.NextDouble())*course.Size/sectors,(j+random.NextDouble())*course.Size/sectors);
+                    if(course.Terraces&&(course.RoadKind(p)!=0||System.Math.Abs(p.X-50-100*System.Math.Round((p.X-50)/100))<7||!course.Park(p)))continue;
                     if(course.NearControl(p,6)||course.OnRoad(p,course.Forest?3:7)||course.Blocked(p,2))continue;
 
                     int zone=course.Cover(p);
