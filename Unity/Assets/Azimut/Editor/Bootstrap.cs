@@ -42,6 +42,9 @@ namespace Azimut.Editor {
         }
         [MenuItem("Azimut/Open training scene")]
         public static void Prepare(){
+            var icon=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Azimut/AppIcon.png");
+            if(!icon)throw new FileNotFoundException("Azimut application icon missing");
+            PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown,new[]{icon});
             if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             if(!AssetDatabase.IsValidFolder(Folder))AssetDatabase.CreateFolder("Assets/Azimut","Generated");
             var urp=Pipeline();
@@ -77,6 +80,37 @@ namespace Azimut.Editor {
             }else EditorSceneManager.OpenScene(Scene);
             EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(Scene,true)};
             AssetDatabase.SaveAssets();
+        }
+        [MenuItem("Azimut/Build Mac Apple Silicon")]
+        public static void AppleSilicon(){
+#if UNITY_STANDALONE_OSX
+            UnityEditor.OSXStandalone.UserBuildSettings.architecture=UnityEditor.Build.OSArchitecture.ARM64;
+            Prepare();
+            PlayerSettings.productName="Azimut";
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"com.ddannass.azimut");
+            PlayerSettings.resizableWindow=true;
+            PlayerSettings.allowFullscreenSwitch=true;
+            PlayerSettings.fullScreenMode=FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution=true;
+            Directory.CreateDirectory("Builds/Mac");
+            var report=BuildPipeline.BuildPlayer(new[]{Scene},"Builds/Mac/Azimut.app",BuildTarget.StandaloneOSX,BuildOptions.None);
+            if(report.summary.result!=BuildResult.Succeeded)throw new InvalidOperationException(report.summary.result.ToString());
+            Debug.Log("Azimut ARM64 build complete");
+#else
+            throw new InvalidOperationException("Select macOS as active build target first");
+#endif
+        }
+        [MenuItem("Azimut/Build Linux x64")]
+        public static void Linux(){
+            Prepare();
+            PlayerSettings.resizableWindow=true;
+            PlayerSettings.allowFullscreenSwitch=true;
+            PlayerSettings.fullScreenMode=FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution=true;
+            Directory.CreateDirectory("Builds/Linux");
+            var report=BuildPipeline.BuildPlayer(new[]{Scene},"Builds/Linux/Azimut.x86_64",BuildTarget.StandaloneLinux64,BuildOptions.None);
+            if(report.summary.result!=BuildResult.Succeeded)throw new InvalidOperationException(report.summary.result.ToString());
+            Debug.Log("Azimut Linux build complete");
         }
         [MenuItem("Azimut/Build Windows x64")]
         public static void Windows(){

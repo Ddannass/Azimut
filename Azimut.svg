@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="base" x2=".28" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e9eaf4"/></linearGradient>
+<linearGradient id="ice" x1="0" y1=".64" x2="1" y2=".29"><stop stop-color="#12dfed"/><stop offset=".47" stop-color="#0783ff"/><stop offset=".82" stop-color="#3d38fa"/><stop offset="1" stop-color="#3923ba"/></linearGradient>
+<linearGradient id="fold" x1=".8" y1=".3" x2=".24" y2=".94"><stop stop-color="#29119b"/><stop offset=".65" stop-color="#6747ff"/><stop offset="1" stop-color="#8274ff"/></linearGradient>
+<linearGradient id="fire" x1=".84" y1=".04" x2=".36" y2="1"><stop stop-color="#ffb31b"/><stop offset=".36" stop-color="#ff6522"/><stop offset=".74" stop-color="#ff1d55"/><stop offset="1" stop-color="#ed087b"/></linearGradient>
+<linearGradient id="rose" x1=".6" y1=".8" x2=".52" y2="0"><stop stop-color="#ac075f"/><stop offset="1" stop-color="#ff3464"/></linearGradient>
+<filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<path fill="url(#base)" stroke="#d8dbe5" stroke-width="2" d="M512 100H642C762 100 820 108 871 159S924 272 924 382V642C924 752 922 814 871 865S762 924 642 924H382C262 924 204 916 153 865S100 752 100 642V382C100 272 102 210 153 159S262 100 382 100Z"/>
+<g transform="rotate(-8 512 512)">
+<path filter="url(#shadow)" fill="#281867" opacity=".19" transform="translate(0 18)" d="M220 618L657 288Q754 229 735 346L591 764L484 649L541 495L364 626Z"/>
+<path fill="url(#fold)" d="M216 614Q225 653 286 656L560 639L605 453L326 513Z"/>
+<path fill="url(#ice)" d="M224 575L620 265Q676 221 711 254L659 411L305 636Q242 680 218 629Q206 603 224 575Z"/>
+<path fill="url(#rose)" d="M587 777Q562 801 534 771L387 584L548 481L597 675Z"/>
+<path fill="url(#fire)" d="M620 265Q688 215 724 266Q745 296 724 357L606 738Q590 796 550 783Q532 778 512 746L461 683L593 330Q625 271 656 249Z"/>
+</g></svg>
